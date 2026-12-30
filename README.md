@@ -1,101 +1,91 @@
-# NextYear
+<p align="right">
+  <a href="README.en.md"><img src="docs/en.svg" alt="English" width="116" height="32"></a>
+</p>
 
-**Rust finished in milliseconds. Sixty years later, we’re still on the first letter.**
+![NextYear 0.3.0 · Mojarung · Команда «потом» выводит «Я уже выхожу» через 63 секунды. Анимация ускорена в 15 раз.](docs/loading.gif)
 
-[Русский](README.ru.md) · [Windows x64 installer](https://github.com/Mojarung/nextyear/releases/latest/download/NextYear-Setup.exe) · [Offline playground](https://github.com/Mojarung/nextyear/releases/latest/download/NextYear.html) · [Source ZIP](https://github.com/Mojarung/nextyear/releases/latest/download/NextYear.zip)
+> «А давайте перепишем на Rust? Сэкономим пару миллисекунд».
+>
+> Допустим, переписали. Вот они, ваши две свободные миллисекунды. Какие планы?
+>
+> Мы бы сходили за чаем. А потом вернулись бы, посмотрели на полоску загрузки и поняли, что успеваем ещё и за печеньем.
+>
+> **NextYear — наш маленький протест против гонки за скоростью.** Мы дали каждой команде минуту на раздумья. Ещё три секунды заложили на печенье.
+>
+> *Команда Mojarung*
 
-![NextYear printing the first letter of the Russian word for cheese. Sixty years later the spinner is still going.](docs/loading.gif)
+<p align="center">
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear-Setup.exe"><strong>Скачать для Windows x64</strong></a>　·　
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear.html"><strong>Офлайн-редактор</strong></a>　·　
+  <a href="docs/language.md">Справочник</a>　·　
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear.zip">Исходники</a>
+</p>
 
-A tiny bilingual programming language by **Mojarung**. Every ordinary instruction takes 63 seconds. Stretch a command or add a trailing exclamation mark and you pay another 63 seconds per extra character. This is the default speed.
+## Первая программа за 63 секунды
 
-```text
-say "Hi!"
-saaay "Hi!"
-saaay "Hi!"!!
+NextYear — язык программирования с командами на русском и английском. Сохрани одну строку в `hello.nextyear` в кодировке UTF-8.
+
+```nextyear
+потом "Я уже выхожу"
 ```
 
-1 minute 3 seconds. 3 minutes 9 seconds. 5 minutes 15 seconds. Removing the exclamation mark inside the quotes saves you exactly zero seconds.
+**В браузере** открой скачанный `NextYear.html`, вставь строку в редактор и нажми **Запустить**. Всё работает без интернета.
 
-## The family photo
-
-The camera is waiting for one complete line. Here's [family.nextyear](examples/family.nextyear).
-
-```text
-срочно "Сыр!"...
-```
-
-That's Russian for `say "Cheese!"...`. Run `nextyear family.nextyear` and the first letter arrives after 63 seconds. An ellipsis after a print expression adds **two billion seconds between characters**, about **63.4 years** per gap. The camera is fictional. The wait is real.
-
-In a terminal, each step shows a spinner, the line number, a countdown and the expected local completion time for that step. The loader stays next to the first letter. Commands that ask for input show when the prompt will appear. Press Ctrl+C to cancel. Redirected stdout contains only program output.
-
-## Race to last place
-
-![Animated replay of three races. NextYear finishes last each time. Exact numbers below.](docs/race.gif)
-
-| Task | Result | Rust | JavaScript | Python via uv | NextYear scheduled wait |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| [Euclid's GCD of 1071 and 462](benchmarks/gcd.nextyear) | 21 | 36.34 ms | 101.40 ms | 166.80 ms | **16 min 48 s** |
-| [Factorial of 6](benchmarks/factorial.nextyear) | 720 | 31.91 ms | 104.92 ms | 178.19 ms | **16 min 48 s** |
-| [Fibonacci F(8)](benchmarks/fibonacci.nextyear) | 21 | 36.63 ms | 107.46 ms | 187.06 ms | **30 min 27 s** |
-
-The inputs and iterative algorithms match across all four languages. Rust, JavaScript and Python show the median of three fresh process runs on Windows x64. Wall time includes startup, printing and exit, including uv for Python. Rust was compiled ahead of time with `-O`.
-
-**Where the 30 minutes and 27 seconds come from.** NextYear takes 29 steps for F(8). Three assignments, one loop entry, eight rounds of three commands, then one print. At 63 seconds per step the program requests 1,827 seconds of sleep. The runner checks the actual answer and totals the scheduled waits on a test clock. A real run also has process and timer overhead. The gold track in the GIF uses a compressed scale and folds back on itself.
-
-[Raw measurements and versions](benchmarks/results.json) · [Rust](benchmarks/tasks.rs) · [JavaScript](benchmarks/tasks.js) · [Python](benchmarks/tasks.py) · [Runner](benchmarks/run.js)
-
-## Pick a way to run it
-
-- **Browser.** Download `NextYear.html` and open it locally. Load, edit, run and save a `.nextyear` file. Type responses right in the terminal. Works offline.
-- **Windows x64.** Run `NextYear-Setup.exe`. The interpreter, Node.js, examples and editor install under `%LOCALAPPDATA%\Programs\Mojarung\NextYear`. You can skip the installer's 42-second pause. Open a new terminal if you kept the user PATH option enabled. Run the same installer again to open the editor or uninstall. New or modified files stay in place. The installer is unsigned.
-- **Source.** With Node.js 22 or later, run `node cli.js program.nextyear`. No package dependencies. For a global command, run `npm install --global .` and keep the folder in place.
-
-## A program you can use
-
-Read two positive integers and find their greatest common divisor.
-
-```text
-say "First number?"
-ask a
-say "Second number?"
-ask b
-a = number(a)
-b = number(b)
-while b != 0
-  r = a % b
-  a = b
-  b = r
-...
-say "GCD = " + a
-```
-
-Try the [calculator](examples/calculator.nextyear), [string reversal](examples/reverse.nextyear) or [FizzBuzz](examples/fizzbuzz.nextyear). Check syntax with `nextyear --check program.nextyear`. Use `nextyear -` for source on stdin. Interactive programs need a file.
-
-| English | Russian | What it does |
-| --- | --- | --- |
-| `say x` | `срочно x` | Print a line |
-| `ask name` | `спроси имя` | Read a line of text into a variable |
-| `if x`, `else` | `если x`, `иначе` | Choose a branch |
-| `while x` | `пока x` | Test before each iteration |
-| `again 3` | `ещё 3` | Repeat three times |
-| `...` | `...` | On a line of its own, close a block |
-| `number(x)`, `text(x)` | `число(x)`, `текст(x)` | Convert between numbers and strings |
-| `floor(x)` | `целое(x)` | Round down |
-| `len(x)`, `at(x, 0)` | `длина(x)`, `символ(x, 0)` | Length and zero-based indexing by Unicode code point |
-| `nextyear x` | `куранты x` | Legacy 0.1.0 command. Print at the next local New Year |
-
-One instruction per line. Indentation is optional. Start a comment line with `#`. Variables are case-sensitive. Assign with `=`. Strings use JSON double quotes and escapes. Arithmetic supports parentheses and `+ - * / %`. Adding a string concatenates. Comparisons `== != < <= > >=` return 1 or 0. Zero and empty strings are false.
-
-Source and individual strings are limited to 65,536 UTF-16 code units. An expression can have 256 tokens and blocks can nest 32 levels deep. Repeat counts range from 0 to 10,000. A while loop can run forever. Closing the process loses progress. Sleeping computers and background tabs can take even longer.
-
-## Development
+**В Windows** запусти `NextYear-Setup.exe`, оставь галочку PATH и открой новый терминал в папке с файлом. Node.js уже в комплекте. Установщик без цифровой подписи. [Как обновиться с 0.2.0](docs/language.md#обновление).
 
 ```sh
-node --test
-node bundle.js
-node benchmarks/run.js
+nextyear --check hello.nextyear
+nextyear hello.nextyear
 ```
 
-The benchmark needs rustc, uv and a local Python interpreter. It checks every answer and writes `dist/results.json`. Build the installer on Windows with `pwsh -File installer/build.ps1`. The script verifies the official Node.js ZIP against a pinned SHA-256. Pass a local ZIP with `-Runtime` for an offline build.
+Первая команда сразу проверит синтаксис. Вторая покажет, во сколько появится ответ. Остановить ожидание можно через **Ctrl+C**.
 
-NextYear code is available under [0BSD](LICENSE). The installer includes [Node.js 26.15.1](https://nodejs.org/dist/v26.15.1/) and its license in `runtime/LICENSE`.
+**Из исходников** на Linux, macOS и Windows нужен Node.js 22 или новее. Из корня проекта запусти `node cli.js examples/tomorrow.nextyear`.
+
+## Планы на сегодня
+
+```nextyear
+пусть дел будет 3
+повтори дел как n
+  потом n + ". Начну завтра"
+до завтра
+```
+
+```text
+1. Начну завтра
+2. Начну завтра
+3. Начну завтра
+```
+
+На составление [этого списка](examples/tomorrow.nextyear) уйдёт **5 минут 15 секунд**. Один шаг на переменную, один на вход в цикл и три на вывод. `до завтра` просто закрывает блок.
+
+| Код | Сколько ждать |
+| --- | ---: |
+| `потом "Готово!"` | 1 мин 03 с |
+| `потооом "Готово!"` | 3 мин 09 с |
+| `потооом "Готово!"!!` | 5 мин 15 с |
+| `потом "ОК"...` | 63 с до «О» и ещё 63,4 года до «К» |
+
+Каждый повтор буквы в команде и каждый `!` после кавычек добавляет 63 секунды. Внутри кавычек можно кричать бесплатно.
+
+[Все команды и функции](docs/language.md) · [Калькулятор](examples/calculator.nextyear) · [Разворот строки](examples/reverse.nextyear) · [FizzBuzz](examples/fizzbuzz.nextyear)
+
+## За полчаса до Фибоначчи
+
+![Ускоренное сравнение трёх алгоритмов. Дорожка NextYear свёрнута в несколько рядов.](docs/race.gif)
+
+| Задача | Ответ | Rust | JavaScript | Python с uv | NextYear, сумма пауз |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [НОД 1071 и 462](benchmarks/gcd.nextyear) | 21 | 36,34 мс | 101,40 мс | 166,80 мс | **16 мин 48 с** |
+| [Факториал 6](benchmarks/factorial.nextyear) | 720 | 31,91 мс | 104,92 мс | 178,19 мс | **16 мин 48 с** |
+| [Фибоначчи F(8)](benchmarks/fibonacci.nextyear) | 21 | 36,63 мс | 107,46 мс | 187,06 мс | **30 мин 27 с** |
+
+**Откуда взялись 30 минут 27 секунд?** Интерпретатор выполняет 29 шагов для F(8). На тестовых часах мы проверили ответ и сложили все паузы. Получилось 29 × 63 = 1 827 секунд. При обычном запуске к ним добавится время работы самого процесса.
+
+Для Rust, JavaScript и Python указана медиана трёх запусков на Windows x64 с учётом старта процесса, вывода и завершения. Python запускали через uv, Rust заранее собрали с `-O`. Входные данные и алгоритмы одинаковые. Масштаб времени на анимации сжат.
+
+[Замеры и версии](benchmarks/results.json) · [Rust](benchmarks/tasks.rs) · [JavaScript](benchmarks/tasks.js) · [Python](benchmarks/tasks.py) · [Как повторить](docs/language.md#разработка)
+
+---
+
+**NextYear 0.3.0** · [Что изменилось](https://github.com/Mojarung/nextyear/releases/tag/v0.3.0) · [0BSD](LICENSE) · Mojarung

@@ -1,6 +1,6 @@
 {
   "name": "@mojarung/nextyear",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "The language that lets you leave work before your code does.",
   "license": "0BSD",
   "type": "commonjs",
@@ -20,7 +20,10 @@
     "ui.js",
     "sky.js",
     "style.css",
-    "README.ru.md"
+    "README.ru.md",
+    "README.en.md",
+    "docs",
+    "benchmarks"
   ],
   "scripts": {
     "test": "node --test",

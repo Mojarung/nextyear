@@ -12,12 +12,13 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NextYear Setup")]
 [assembly: AssemblyCompany("Mojarung")]
-[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
 
 sealed class Setup : Form {
     static readonly string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Mojarung","NextYear");
     static readonly string bin = Path.Combine(root,"bin");
-    const string marker = ".nextyear-0.2.0";
+    const string marker = ".nextyear-0.3.0";
+    const string previous = ".nextyear-0.2.0";
     static readonly bool ru = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru";
     static string T(string r,string e){return ru?r:e;}
 
@@ -52,10 +53,18 @@ sealed class Setup : Form {
         if(Directory.Exists(dir)&&(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)throw new IOException(dir);
     }
     // A private staging directory is promoted only after every file is written.
-    static void Extract(string target){
+    static void Extract(string target, bool upgrade=false){
         if(!Environment.Is64BitOperatingSystem)throw new PlatformNotSupportedException("Windows x64");
         string path=Path.GetFullPath(target).TrimEnd('\\');
-        if(Directory.Exists(path)||File.Exists(path))throw new IOException(T("Папка уже существует. Выбери новую папку. ","Choose a new folder. ")+path);
+        string backup=path+"-0.2.0", state="Local";
+        if(upgrade){
+            CheckDir(path);
+            string old=Path.Combine(path,previous);
+            if(path!=root || (File.GetAttributes(old)&FileAttributes.ReparsePoint)!=0)throw new IOException(old);
+            state=File.ReadAllText(old);
+            if(state!="Local"&&state!="Path")throw new IOException(old);
+            if(File.Exists(backup)||Directory.Exists(backup))throw new IOException(backup);
+        }else if(Directory.Exists(path)||File.Exists(path))throw new IOException(T("Папка уже существует. Выбери новую папку. ","Choose a new folder. ")+path);
         string tmp=path+"-"+Guid.NewGuid().ToString("N")+".tmp";
         Directory.CreateDirectory(tmp);
         var made=new List<string>();
@@ -72,9 +81,15 @@ sealed class Setup : Form {
                 }
             }
             var flag=Path.Combine(tmp,marker);
-            File.WriteAllText(flag,"Local");
+            File.WriteAllText(flag,state);
             made.Add(flag);
-            Directory.Move(tmp,path);
+            // Keep the entire old tree, including modified examples and user files.
+            if(upgrade)Directory.Move(path,backup);
+            try{Directory.Move(tmp,path);}
+            catch{
+                if(upgrade)Directory.Move(backup,path);
+                throw;
+            }
         } catch {
             foreach(var file in made)File.Delete(file);
             foreach(var dir in Directory.GetDirectories(tmp))if(Directory.GetFileSystemEntries(dir).Length==0)Directory.Delete(dir);
@@ -116,7 +131,7 @@ sealed class Setup : Form {
     readonly Timer timer=new Timer();
     readonly Stopwatch clock=new Stopwatch();
     readonly Color amber=Color.FromArgb(255,199,102),milk=Color.FromArgb(255,242,212);
-    bool installed,waiting,busy;
+    bool installed,upgrade,waiting,busy;
     double amount;
     Setup(){
         Text="NextYear   /   Mojarung";
@@ -171,9 +186,23 @@ sealed class Setup : Form {
         amount=installed?1:0;waiting=false;
         caption.Text=installed?T("Успели. Можно писать код.","Done. Time to write code."):T("Установка без спешки","Take your time.");
         body.Text=installed?T("Примеры в папке examples. Для команды nextyear открой новый терминал.\n","Find samples in examples. For nextyear on PATH, open a new terminal.\n")+root:T("Редактор, примеры и интерпретатор. Windows x64, без интернета.\n","Editor, examples and interpreter. Windows x64, offline.\n")+root;
-        pathBox.Visible=!installed;
+        upgrade=!installed&&File.Exists(Path.Combine(root,previous));
+        pathBox.Visible=!installed&&!upgrade;
         go.Text=installed?T("Открыть редактор","Open editor"):T("Установить","Install");
         alt.Text=installed?T("Удалить NextYear","Uninstall NextYear"):T("Закрыть","Close");
+        if(upgrade){
+            caption.Text=T("Обновить NextYear до 0.3.0?","Update NextYear to 0.3.0?");
+            body.Text=T("Настройки PATH сохранятся. Папку со старой версией и твоими программами переименуем в NextYear-0.2.0.","We'll keep your PATH settings and rename the folder with the old version and your programs to NextYear-0.2.0.");
+            go.Text=T("Обновить","Update");
+        }
+        bool blocked=(!installed&&!upgrade&&(Directory.Exists(root)||File.Exists(root))) ||
+                     (upgrade&&(Directory.Exists(root+"-0.2.0")||File.Exists(root+"-0.2.0")));
+        go.Enabled=!blocked;
+        if(blocked){
+            pathBox.Visible=false;
+            caption.Text=T("Папка уже занята","Folder already in use");
+            body.Text=T("Перемести эту папку и снова запусти установщик.\n","Move this folder and run setup again.\n")+root+(upgrade?"-0.2.0":"");
+        }
         Invalidate();
     }
     async void Work(Action op){
@@ -187,9 +216,9 @@ sealed class Setup : Form {
         timer.Stop();
         caption.Text=T("Распаковываем NextYear…","Extracting NextYear…");
         body.Text=root;
-        bool updatePath=pathBox.Checked;
+        bool updatePath=!upgrade && pathBox.Checked;
         Work(delegate{
-            Extract(root);
+            Extract(root,upgrade);
             if(updatePath && PathEntry(true))File.WriteAllText(Path.Combine(root,marker),"Path");
         });
     }
@@ -198,7 +227,7 @@ sealed class Setup : Form {
         if(t>=1){Commit();return;}
         amount=Math.Min(.99,1-Math.Pow(1-t,2.7));
         caption.Text=t<.21?T("Собираемся с мыслями…","Gathering our thoughts…"):
-            t<.49?T("Устанавливаем букву «С»…","Installing the first letter…"):
+            t<.49?T("Откладываем дела на завтра…","Putting things off until tomorrow…"):
             t<.78?T("Убираем лишнюю скорость…","Removing excess speed…"):
             T("Остался один процент. Он в пути.","One percent left. It's on its way.");
         body.Text=T("Шуточная пауза перед установкой. Можно пропустить.","A ceremonial delay before setup. Skip it at any time.");
@@ -218,7 +247,7 @@ sealed class Setup : Form {
                 if(x>366 && (x<450||y<62||y>95))g.FillEllipse(i%4==0?a:b,x,y,r,r);
             }
             g.DrawString("NextYear",title,b,114,42);
-            g.DrawString("0.2.0   /   MOJARUNG",detail,a,121,105);
+            g.DrawString("0.3.0   /   MOJARUNG",detail,a,121,105);
             g.TranslateTransform(76,82);
             if(waiting)g.RotateTransform((float)(180*Math.Pow((clock.Elapsed.TotalSeconds%4)/4,7)));
             g.DrawLines(pen,new[]{new Point(-22,-29),new Point(22,-29),new Point(19,-17),new Point(-19,17),new Point(-22,29),new Point(22,29),new Point(19,17),new Point(-19,-17),new Point(-22,-29)});

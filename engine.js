@@ -1,6 +1,9 @@
 'use strict';
 
 const commands = new Map([
+  ['пусть', 'bind'], ['let', 'bind'],
+  ['повтори', 'repeat'], ['repeat', 'repeat'],
+  ['потом', 'print'], ['later', 'print'],
   ['say', 'print'], ['срочно', 'print'],
   ['nextyear', 'newyear'], ['куранты', 'newyear'],
   ['again', 'repeat'], ['ещё', 'repeat'], ['еще', 'repeat'],
@@ -110,8 +113,8 @@ function compile(src) {
   for (let i = 0; i < lines.length; i++) {
     const s = lines[i].trim();
     if (!s || s.startsWith('#')) continue;
-    if (s === '...') {
-      if (stack.length === 1) throw Error('Line ' + (i + 1) + ' — unexpected ...');
+    if (/^(?:\.\.\.|до\s+завтра|done)$/iu.test(s)) {
+      if (stack.length === 1) throw Error('Line ' + (i + 1) + ' — unexpected ' + s);
       stack.pop();
       continue;
     }
@@ -120,7 +123,7 @@ function compile(src) {
         const n=stack.at(-1);
         if(n.op!=='if' || n.other) throw Error('Unexpected else.');
         n.other=[];
-        stack[stack.length-1]={body:n.other};
+        stack[stack.length-1]={body:n.other, line:n.line};
         continue;
       }
       const letters=s.endsWith('...');
@@ -137,8 +140,23 @@ function compile(src) {
       if (op==='else' || (letters && op!=='print')) throw Error('Unexpected suffix or branch.');
       const cost = 1 + (set ? 0 : id.length - word.length) + s.length - end.length - (letters ? 3 : 0);
       if (op==='ask' && !/^[\p{L}_][\p{L}_\d]*$/u.test(rest)) throw Error('Expected a variable.');
-      const val = op==='ask' ? null : expression(set ? rest.slice(1).trim() : rest);
-      const n = {op, id:op==='ask'?rest:id, val, cost, letters, line:i+1};
+      const n = {op, id:op==='ask'?rest:id, cost, letters, line:i+1};
+      let expr = set ? rest.slice(1).trim() : rest;
+      if (op === 'bind') {
+        const a = /^([\p{L}_][\p{L}_\d]*)\s+(?:будет|be)\s+(.+)$/iu.exec(rest);
+        if (!a) throw Error('Expected «пусть имя будет значение» or «let name be value».');
+        n.op = 'set';
+        n.id = a[1];
+        expr = a[2];
+      }
+      if (op === 'repeat') {
+        const a = /^(.*\S)\s+(?:как|as)\s+([\p{L}_][\p{L}_\d]*)$/iu.exec(rest);
+        if (a) {
+          expr = a[1];
+          n.index = a[2];
+        }
+      }
+      n.val = op==='ask' ? null : expression(expr);
       stack.at(-1).body.push(n);
       if (op === 'if' || op === 'repeat' || op === 'while') {
         if (stack.length > 32) throw Error('Too many nested blocks.');
@@ -149,7 +167,7 @@ function compile(src) {
       throw Error('Line ' + (i + 1) + ' — ' + e.message);
     }
   }
-  if (stack.length > 1) throw Error('Line ' + stack.at(-1).line + ' — close the block with ...');
+  if (stack.length > 1) throw Error('Line ' + stack.at(-1).line + ' — close the block with «до завтра», done or ...');
   return root.body;
 }
 
@@ -235,8 +253,17 @@ async function run(src, {out = console.log, wait = pause, signal, step,
         if(!v) break;
         await block(n.body);
       }
-      if (n.op === 'repeat' && n.body.length)
-        for (let i = 0; i < v; i++) await block(n.body);
+      if (n.op === 'repeat' && n.body.length) {
+        const key = n.index, prev = env.get(key);
+        for (let i = 1; i <= v; i++) {
+          if (key) env.set(key, i);
+          await block(n.body);
+        }
+        if (key) {
+          if (prev === undefined) env.delete(key);
+          else env.set(key, prev);
+        }
+      }
     } while (n.op==='while');
   }
   await block(compile(src));

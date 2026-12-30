@@ -3,6 +3,8 @@
 const $ = id => document.getElementById(id);
 const src = $('src'), result = $('result'), statusBox = $('status');
 const examples = {
+  ru: "пусть дел будет 3\nповтори дел как n\n  потом n + \". Начну завтра\"\nдо завтра",
+  en: "let tasks be 3\nrepeat tasks as n\n  later n + \". Tomorrow.\"\ndone",
   hello: 'say "3..."\nsay "2..."\nsay "1..."\nsaaay "Happy New Year!"',
   count: 'секунд = 3\nещё секунд\n  срочно секунд\n  секунд = секунд - 1\n...\nесли секунд == 0\n  срооочно "С Новым годом!"!!\n...',
   rehearsal: 'ср' + 'о'.repeat(12) + 'чно "Сыр!"',
@@ -16,7 +18,7 @@ const text = {
   read:['Enter a value','Введи значение'],yearGap:['Next character in ~','Следующий символ через ~'],
   years:[' years',' г.'],
   syntax:['Syntax','Синтаксис'], terminal:['Terminal','Терминал'],
-  tag:['The programming language of the new year.','Язык программирования нового года.'],
+  tag:['One minute per step. Plus three seconds.','Минута на каждый шаг. И ещё три секунды.'],
   tip:['Every extra letter in a command or trailing ! adds 63 seconds.','Лишняя буква в команде или ! в конце строки добавляют по 63 секунды.'],
   idle:['Ready when you are.','Жду запуска.'], done:['Done. Already?','Уже всё?'],
   error:['Error','Ошибка'], run:['Run','Запустить'], stop:['Stop','Стоп'],
@@ -26,18 +28,21 @@ const text = {
   close:['Close','Закрыть'], empty:['No code. A new speed record.','Пусто. Новый рекорд скорости.']
 };
 const doc = [
-  ['say "Hi!"   /   срочно "Привет!"','Print after 63 seconds. # starts a full-line comment.','Вывести через 63 секунды. Для комментария начни строку с #.'],
+  ['потом "Я уже выхожу"  /  later "On my way"', 'Print one line after 63 seconds. Start a comment line with #.', 'Вывести строку через 63 секунды. Начни строку с # для комментария.'],
+  ['пусть n будет 3  /  let n be 3', 'Set or change a variable. Short form: n = 3.', 'Задать или изменить значение. Можно короче, n = 3.'],
+  ['повтори n как i  /  repeat n as i', 'Count from 1 to n. Leave off “as i” to repeat without a counter.', 'Счётчик i идёт от 1 до n. Можно опустить «как i».'],
+  ['до завтра  /  done', 'Close a block on its own line. No extra wait.', 'Закрыть блок отдельной строкой. Ждать до завтра не придётся.'],
+  ['срочно x  /  say x  ·  ещё n  /  again n', 'Older commands for output and loops still work. A line with ... also closes a block.', 'Старые команды вывода и повтора работают. Строка из трёх точек тоже закрывает блок.'],
   ['saaay "Hi!"!!','Two extra letters and two bangs outside the quotes make 315 seconds.','Две лишние буквы и два знака за кавычками дают 315 секунд.'],
   ['год = 2026 + 1','Assign a value. Math uses + - * / % and parentheses. Join text with +.','Присвоить значение. Доступны + - * / % и скобки. Строки можно сложить через +.'],
-  ['again 3   /   ещё 3','Repeat the following lines. Close each block with ... on its own line.','Повторить следующие строки. Закрой каждый блок отдельной строкой с тремя точками.'],
   ['if год == 2027   /   если год == 2027','Run a block if true. Comparisons use == != < > <= >=.','Выполнить блок, если условие верно. Сравнения через == != < > <= >=.'],
   ['say "Hi!"...  /  срочно "Сыр!"...', 'Wait two billion seconds between characters.', 'Два миллиарда секунд между символами.'],
   ['ask name   /   спроси имя','Read a line. number(s) converts it to a number.','Прочитать строку. число(с) превращает её в число.'],
-  ['while n > 0   /   пока n > 0','Repeat while true. Use else inside if. Close a block with ...','Повторять, пока условие верно. У если есть ветка иначе. Закрой блок строкой ...'],
+  ['while n > 0   /   пока n > 0','Repeat while true. Use else inside if.','Повторять, пока условие верно. У если есть ветка иначе.'],
   ['at(s, 0)  /  символ(с, 0)','Index from zero. len, text and floor give length, text and the rounded-down number.','Нумерация с нуля. Есть функции длина, текст, целое с округлением вниз.'],
   ['nextyear "Сыр!"   /   куранты "Сыр!"','Print at the next local New Year. Keep this page open.','Вывести в ближайшую новогоднюю полночь по местным часам. Оставь страницу открытой.']
 ];
-let ru = /^ru\b/i.test(navigator.language), key = 'hello', active = null;
+let ru = /^ru\b/i.test(navigator.language), key = ru ? 'ru' : 'en', active = null;
 const tr = k => text[k][Number(ru)];
 const filename = () => $('example').selectedOptions[0].textContent;
 function setStatus(s, error = false) {
@@ -84,6 +89,7 @@ function lines(current = 0) {
   $('nums').innerHTML = nums.join('\n') + '\n ';
   align();
 }
+const keywords = new Set([...commands.keys(), 'будет', 'be', 'как', 'as', 'до', 'завтра', 'done']);
 function paint() {
   const box = $('paint');
   box.replaceChildren();
@@ -93,7 +99,7 @@ function paint() {
     box.append(src.value.slice(i, m.index));
     const s = document.createElement('span');
     s.className = m[1]?'comment':m[2]?'str':m[4]?'num':m[5]?'delay':
-      commands.has(m[3].toLowerCase().replace(/(.)\1+/gu,'$1'))?'kw':'';
+      keywords.has(m[3].toLowerCase().replace(/(.)\1+/gu,'$1'))?'kw':'';
     s.textContent = m[0];
     box.append(s);
     i = m.index + m[0].length;
@@ -134,7 +140,7 @@ function readAnswer(name,signal) {
     form.onsubmit=e=>{
       e.preventDefault();
       done();
-      result.textContent=(result.textContent+name+'> '+field.value+'\\n').slice(-65536);
+      result.textContent=(result.textContent+name+'> '+field.value+'\n').slice(-65536);
       resolve(field.value);
     };
   });
@@ -221,7 +227,15 @@ $('file').onchange=async e=>{
     loadExample();
   } catch(e) {setStatus(e.message,true)}
 };
-$('lang').onclick = () => {ru = !ru; language()};
+$('lang').onclick = () => {
+  const demo = key === (ru ? 'ru' : 'en') && src.value === examples[key];
+  ru = !ru;
+  language();
+  if (demo) {
+    $('example').value = ru ? 'ru' : 'en';
+    loadExample();
+  }
+};
 $('guide').onclick = () => $('manual').showModal();
 $('go').onclick = start;
 $('save').onclick = () => {
@@ -239,5 +253,6 @@ document.addEventListener('keydown', e => {
     start();
   }
 });
+$('example').value = key;
 language();
 loadExample();

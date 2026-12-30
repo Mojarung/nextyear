@@ -1,0 +1,4 @@
+let tasks be 3
+repeat tasks as n
+  later n + ". Tomorrow."
+done
