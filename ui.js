@@ -6,27 +6,36 @@ const examples = {
   hello: 'say "3..."\nsay "2..."\nsay "1..."\nsaaay "Happy New Year!"',
   count: 'секунд = 3\nещё секунд\n  срочно секунд\n  секунд = секунд - 1\n...\nесли секунд == 0\n  срооочно "С Новым годом!"!!\n...',
   rehearsal: 'ср' + 'о'.repeat(12) + 'чно "Сыр!"',
-  year: 'nextyear "Сыр!"'
+  year: 'срочно "Сыр!"...',
+  calc: "# Простейший калькулятор\nсрочно \"Первое число?\"\nспроси а\nсрочно \"Второе число?\"\nспроси б\nа = число(а)\nб = число(б)\nсрочно \"Сумма = \" + (а + б)\nсрочно \"Произведение = \" + а * б\nесли б != 0\n  срочно \"Частное = \" + а / б\nиначе\n  срочно \"Даже у нас нельзя делить на ноль.\"\n...",
+  rev: "say \"A message for your future self?\"\nask line\ni = len(line)\nresult = \"\"\nwhile i > 0\n  i = i - 1\n  result = result + at(line, i)\n...\nsay result"
 };
 const drafts = {...examples};
 const text = {
+  open:['Open a file','Открыть файл'], large:['File too large','Слишком большой файл'],
+  read:['Enter a value','Введи значение'],yearGap:['Next character in ~','Следующий символ через ~'],
+  years:[' years',' г.'],
   syntax:['Syntax','Синтаксис'], terminal:['Terminal','Терминал'],
   tag:['The programming language of the new year.','Язык программирования нового года.'],
-  tip:['Every extra letter in a command or trailing ! adds one second.','Лишняя буква в команде или ! в конце строки добавляют по секунде.'],
+  tip:['Every extra letter in a command or trailing ! adds 63 seconds.','Лишняя буква в команде или ! в конце строки добавляют по 63 секунды.'],
   idle:['Ready when you are.','Жду запуска.'], done:['Done. Already?','Уже всё?'],
   error:['Error','Ошибка'], run:['Run','Запустить'], stop:['Stop','Стоп'],
-  hint:['Twice as slow','Вдвое медленнее'], stopped:['Stopped.','Остановлено.'],
-  line:['Line','Строка'], waiting:['Waiting until Jan 1, ','Жду 1 января '], sec:['s','с'],
+  rate:['63 s per step','63 с на шаг'],ready:['ready','готово'],typing:['character','символ'],ask:['input','ввод'], stopped:['Stopped.','Остановлено.'],
+  line:['Line','Строка'], waiting:['Waiting for the New Year ','Жду Новый год '], sec:['s','с'],
   example:['Select a file','Выбрать файл'], code:['Code','Код'], save:['Download code','Скачать код'],
   close:['Close','Закрыть'], empty:['No code. A new speed record.','Пусто. Новый рекорд скорости.']
 };
 const doc = [
-  ['say "Hi!"   /   срочно "Привет!"','Print after one second. # starts a full-line comment.','Вывести через секунду. Для комментария начни строку с #.'],
-  ['saaay "Hi!"!!','Two extra letters and two bangs outside the quotes make five seconds. --fast doubles the wait.','Две лишние буквы и два знака за кавычками дают пять секунд. Флаг --fast удваивает ожидание.'],
+  ['say "Hi!"   /   срочно "Привет!"','Print after 63 seconds. # starts a full-line comment.','Вывести через 63 секунды. Для комментария начни строку с #.'],
+  ['saaay "Hi!"!!','Two extra letters and two bangs outside the quotes make 315 seconds.','Две лишние буквы и два знака за кавычками дают 315 секунд.'],
   ['год = 2026 + 1','Assign a value. Math uses + - * / % and parentheses. Join text with +.','Присвоить значение. Доступны + - * / % и скобки. Строки можно сложить через +.'],
   ['again 3   /   ещё 3','Repeat the following lines. Close each block with ... on its own line.','Повторить следующие строки. Закрой каждый блок отдельной строкой с тремя точками.'],
   ['if год == 2027   /   если год == 2027','Run a block if true. Comparisons use == != < > <= >=.','Выполнить блок, если условие верно. Сравнения через == != < > <= >=.'],
-  ['nextyear "Сыр!"   /   куранты "Сыр!"','Print at the next local New Year. Keep this page open. With --fast it skips another year. Try rehearsal.nextyear for a 12-second version.','Вывести в ближайшую новогоднюю полночь по местным часам. Оставь страницу открытой. С --fast пропускаем ещё год. В rehearsal.nextyear ожидание займёт 12 секунд.']
+  ['say "Hi!"...  /  срочно "Сыр!"...', 'Wait two billion seconds between characters.', 'Два миллиарда секунд между символами.'],
+  ['ask name   /   спроси имя','Read a line. number(s) converts it to a number.','Прочитать строку. число(с) превращает её в число.'],
+  ['while n > 0   /   пока n > 0','Repeat while true. Use else inside if. Close a block with ...','Повторять, пока условие верно. У если есть ветка иначе. Закрой блок строкой ...'],
+  ['at(s, 0)  /  символ(с, 0)','Index from zero. len, text and floor give length, text and the rounded-down number.','Нумерация с нуля. Есть функции длина, текст, целое с округлением вниз.'],
+  ['nextyear "Сыр!"   /   куранты "Сыр!"','Print at the next local New Year. Keep this page open.','Вывести в ближайшую новогоднюю полночь по местным часам. Оставь страницу открытой.']
 ];
 let ru = /^ru\b/i.test(navigator.language), key = 'hello', active = null;
 const tr = k => text[k][Number(ru)];
@@ -36,10 +45,10 @@ function setStatus(s, error = false) {
   statusBox.textContent = s;
 }
 function reset() {
-  $('prompt').textContent = 'nextyear ' + ($('fast').checked ? '--fast ' : '') + filename();
+  $('prompt').textContent='nextyear '+filename();
   result.textContent = '';
   $('clock').textContent = '0.0 ' + tr('sec');
-  $('hint').textContent = $('fast').checked ? tr('hint') : '';
+  $('elapsed').hidden=true;
   setStatus(tr('idle'));
 }
 function language() {
@@ -47,6 +56,8 @@ function language() {
   document.querySelectorAll('[data-i]').forEach(e => e.textContent = tr(e.dataset.i));
   $('lang').textContent = ru ? 'EN' : 'RU';
   $('label').textContent = tr('run');
+  $('open').title=tr('open');
+  $('open').setAttribute('aria-label',tr('open'));
   $('save').title = tr('save');
   $('save').setAttribute('aria-label', tr('save'));
   $('example').setAttribute('aria-label', tr('example'));
@@ -99,9 +110,34 @@ function loadExample() {
 }
 function lock(on) {
   src.readOnly = on;
-  for (const id of ['example','fast','lang']) $(id).disabled = on;
+  for (const id of ['example','lang','open']) $(id).disabled = on;
   $('go').classList.toggle('stop',on);
   $('label').textContent = tr(on ? 'stop' : 'run');
+}
+function readAnswer(name,signal) {
+  const form=$('reader'),field=$('answer');
+  $('var').textContent=name+'>';
+  $('elapsed').hidden=true;
+  setStatus(tr('read'));
+  form.hidden=false;
+  field.value='';
+  field.focus();
+  result.parentElement.scrollTop=result.parentElement.scrollHeight;
+  return new Promise((resolve,reject)=>{
+    function done(){
+      signal.removeEventListener('abort',cancel);
+      form.hidden=true;
+      form.onsubmit=null;
+    }
+    function cancel(){done();reject(signal.reason)}
+    signal.addEventListener('abort',cancel,{once:true});
+    form.onsubmit=e=>{
+      e.preventDefault();
+      done();
+      result.textContent=(result.textContent+name+'> '+field.value+'\\n').slice(-65536);
+      resolve(field.value);
+    };
+  });
 }
 async function start() {
   if (active) {
@@ -113,20 +149,40 @@ async function start() {
   lock(true);
   reset();
   const t = performance.now();
+  let pending;
   function tick() {
+    if(pending&&!$('elapsed').hidden) {
+      const ms=Math.max(0,pending.end-Date.now());
+      const seconds=Math.ceil(ms/1000);
+      $('elapsed').value=Math.max(0,1-ms/pending.total);
+      const time=seconds>86400?'':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+' · ';
+      setStatus(pending.prefix+time+pending.target);
+    }
     $('clock').textContent = ((performance.now()-t)/1000).toFixed(1)+' '+tr('sec');
   }
   const timer = setInterval(tick,100);
   try {
     const n = await run(src.value, {
-      signal, fast:$('fast').checked,
-      step(line, ms, years) {
+      signal,input:readAnswer,
+      partial(s) {
+        result.textContent=(result.textContent+s).slice(-65536);
+        result.classList.add('busy');
+        result.parentElement.scrollTop=result.parentElement.scrollHeight;
+      },
+      step(line,ms,years,letters,read){
         lines(line);
-        const target = years ? tr('waiting') + (new Date().getFullYear()+years) :
-          tr('line')+' '+line+' · '+ms/1000+' '+tr('sec');
-        setStatus(target+'…');
+        const now=new Date();
+        const end=(years?new Date(now.getFullYear()+years,0,1).getTime():now.getTime())+ms;
+        const d=new Date(end);
+        const locale=ru?'ru-RU':'en-GB';
+        const date=d.toDateString()===now.toDateString()?'':d.toLocaleDateString(locale)+' ';
+        pending={end,total:Math.max(1,end-now),prefix:tr('line')+' '+line+' · ',
+          target:tr(letters?'typing':read?'ask':'ready')+' '+date+d.toLocaleTimeString(locale,{hour12:false})};
+        $('elapsed').hidden=false;
+        tick();
       },
       out(value) {
+        result.classList.remove('busy');
         result.textContent = (result.textContent + value + '\n').slice(-65536);
         result.parentElement.scrollTop = result.parentElement.scrollHeight;
       }
@@ -136,6 +192,9 @@ async function start() {
     if (signal.aborted) setStatus(tr('stopped'));
     else setStatus(tr('error')+' — '+e.message, true);
   } finally {
+    result.classList.remove('busy');
+    pending=null;
+    $('elapsed').hidden=true;
     clearInterval(timer);
     tick();
     lines();
@@ -144,7 +203,24 @@ async function start() {
   }
 }
 $('example').onchange = loadExample;
-$('fast').onchange = reset;
+
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file || active)return;
+  try {
+    if(file.size>262144)throw Error(tr('large'));
+    const code=await file.text();
+    if(active)return;
+    if(code.length>65536)throw Error(tr('large'));
+    const id='file'+$('example').length;
+    $('example').add(new Option(file.name,id));
+    drafts[id]=code;
+    $('example').value=id;
+    loadExample();
+  } catch(e) {setStatus(e.message,true)}
+};
 $('lang').onclick = () => {ru = !ru; language()};
 $('guide').onclick = () => $('manual').showModal();
 $('go').onclick = start;

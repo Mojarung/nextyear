@@ -1,0 +1,9 @@
+n = 8
+a = 0
+b = 1
+again n
+  c = a + b
+  a = b
+  b = c
+...
+say a

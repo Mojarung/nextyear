@@ -8,10 +8,9 @@ const {run, compile} = require('../engine.js');
 
 const file = name => readFileSync(join(__dirname, '..', name + '.nextyear'), 'utf8');
 
-async function trace(src, fast = false) {
+async function trace(src) {
   const events = [];
   await run(src, {
-    fast,
     out: s => events.push(s),
     wait: ms => events.push(ms),
     january: y => events.push('Jan+' + y)
@@ -19,23 +18,23 @@ async function trace(src, fast = false) {
   return events;
 }
 
-test('every extra letter and impatient bang costs a second', async () => {
-  assert.deepEqual(await trace('срооочно "!"!!\nsaaaay "ok"', true), [10000,'!',8000,'ok']);
-  assert.deepEqual(await trace(file('examples/rehearsal')), [12000,'Сыр!']);
-  assert.deepEqual(await trace(file('program')), [1000,'3...',1000,'2...',1000,'1...',3000,'Happy New Year!']);
+test('every extra letter and impatient bang costs 63 seconds', async () => {
+  assert.deepEqual(await trace('срооочно "!"!!\nsaaaay "ok"'), [315000,'!',252000,'ok']);
+  assert.deepEqual(await trace(file('examples/rehearsal')), [756000,'Сыр!']);
+  assert.deepEqual(await trace(file('program')), [63000,'3...',63000,'2...',63000,'1...',189000,'Happy New Year!']);
 });
 
-test('nextyear suspends before output, --fast misses a whole year', async () => {
-  assert.deepEqual(await trace(file('examples/family')), ['Jan+1','Сыр!']);
+test('nextyear suspends before output, punctuation adds another step', async () => {
+  assert.deepEqual(await trace('nextyear "Сыр!"'), ['Jan+1','Сыр!']);
   assert.deepEqual(await trace(file('examples/race')), ['Jan+1','Hello, world!']);
-  assert.deepEqual(await trace('куранты "2028?"!', true), ['Jan+2',2000,'2028?']);
+  assert.deepEqual(await trace('куранты "2028?"!'), ['Jan+1',63000,'2028?']);
 });
 
 test('the real scheduler crosses midnight once, also in a leap year', async t => {
   const now = new Date(2028,11,31,23,59,48).getTime();
   t.mock.timers.enable({apis:['Date','setTimeout'], now});
   const a = [];
-  const task = run(file('examples/family'), {out:s => a.push(s)});
+  const task = run('nextyear "Сыр!"', {out:s => a.push(s)});
   t.mock.timers.tick(11999);
   await Promise.resolve();
   assert.deepEqual(a, []);
@@ -64,8 +63,8 @@ test('loops, assignment and nested conditions use a fresh environment', async ()
 
 test('math, escaped strings, Unicode and punctuation', async () => {
   assert.deepEqual(await trace('год = 2026\r\nsay "NY " + (год + 1)\r\nsay -2 + 3 * 4 / 2'),
-    [1000,1000,'NY 2027',1000,'4']);
-  assert.deepEqual(await trace('say "a\\"#!"'), [1000,'a"#!']);
+    [63000,63000,'NY 2027',63000,'4']);
+  assert.deepEqual(await trace('say "a\\"#!"'), [63000,'a"#!']);
 });
 
 test('syntax errors reject the entire program, arbitrary JS is never evaluated', async () => {

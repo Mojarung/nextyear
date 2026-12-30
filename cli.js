@@ -1,44 +1,65 @@
 #!/usr/bin/env node
 'use strict';
 
-const {readFileSync} = require('node:fs');
-const {run, compile} = require('./engine.js');
-const help = [
-  'NextYear 0.1.0',
-  '  nextyear [--fast] [--check] FILE.nextyear',
-  '  nextyear -                read UTF-8 from stdin',
-  '  --fast                    twice as slow',
-  '  --check                   check syntax without waiting',
+const {readFileSync}=require('node:fs');
+const {createInterface}=require('node:readline');
+const {run,compile}=require('./engine.js');
+const progress=require('./progress.js');
+const {version}=require('./package.json');
+const help=[
+  'NextYear '+version+' | Mojarung',
+  '  nextyear FILE.nextyear    63 seconds per step',
+  '  nextyear -                read UTF-8 code from stdin',
+  '  nextyear --check FILE     check syntax without running',
   '  Ctrl+C                    cancel a running program'
 ].join('\n');
 
-async function main(args) {
-  if (!args.length || args.includes('--help') || args.includes('-h')) {
-    console.log(help);
-    return;
-  }
-  if (args.length === 1 && args[0] === '--version') {
-    console.log('0.1.0');
-    return;
-  }
-  const names = args.filter(x => x !== '--check' && x !== '--fast');
-  if (names.length !== 1 || names[0].startsWith('--')) throw Error(help);
-  const src = readFileSync(names[0] === '-' ? 0 : names[0], 'utf8');
-  if (args.includes('--check')) {
+async function main(args){
+  if(!args.length || args.includes('--help') || args.includes('-h'))return console.log(help);
+  if(args.length===1 && args[0]==='--version')return console.log(version);
+  const check=args[0]==='--check';
+  const file=args[check?1:0];
+  if(!file || file.startsWith('--') || args.length!==(check?2:1))throw Error(help);
+  const stdin=file==='-';
+  const src=readFileSync(stdin?0:file,'utf8');
+  if(check){
     compile(src);
-    console.log('Syntax OK');
-    return;
+    return console.log('Syntax OK');
   }
-  const step = (_, ms, years) => {
-    if (years) {
-      const y = new Date().getFullYear() + years;
-      console.error('Waiting for January 1, ' + y + ' (local time). Ctrl+C to cancel.');
+  const ru=/[а-яё]/iu.test(src) || /^ru/i.test(Intl.DateTimeFormat().resolvedOptions().locale);
+  const bar=progress(process.stderr,ru);
+  const ctrl=new AbortController();
+  const interrupt=()=>ctrl.abort();
+  let rl,lines;
+  async function input(name){
+    bar.stop();
+    if(stdin)throw Error('Use a program file for interactive input.');
+    if(!rl){
+      rl=createInterface({input:process.stdin,crlfDelay:Infinity});
+      lines=rl[Symbol.asyncIterator]();
+      ctrl.signal.addEventListener('abort',()=>rl.close(),{once:true});
     }
-  };
-  await run(src, {fast:args.includes('--fast'), step});
+    if(process.stdin.isTTY)process.stderr.write(name+'> ');
+    return (await lines.next()).value;
+  }
+  process.on('SIGINT',interrupt);
+  try{
+    await run(src,{
+      signal:ctrl.signal,input,step:bar.start,
+      partial(s){bar.stop();process.stdout.write(s)},
+      out(s){bar.stop();console.log(s)}
+    });
+  }catch(e){
+    if(!ctrl.signal.aborted)throw e;
+    process.exitCode=130;
+  }finally{
+    process.off('SIGINT',interrupt);
+    bar.stop();
+    rl?.close();
+    if(rl)process.stdin.pause();
+  }
 }
-
-main(process.argv.slice(2)).catch(e => {
-  console.error('NextYear — ' + e.message);
-  process.exitCode = 1;
+main(process.argv.slice(2)).catch(e=>{
+  console.error('NextYear — '+e.message);
+  process.exitCode=1;
 });

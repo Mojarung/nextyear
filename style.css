@@ -59,11 +59,10 @@ textarea::selection{background:#8da2ff55}
 #go.stop{background:#ffa58e;box-shadow:0 4px #ca6c62}
 #go.stop:before{width:12px;height:12px;border:0;background:currentColor}
 label{cursor:pointer;font:16px var(--mono);gap:9px}
-input{appearance:none;cursor:pointer;margin:0;width:38px;height:22px;border-radius:14px;background:#47567f;padding:4px}
-input:before{content:'';display:block;width:14px;height:14px;border-radius:50%;background:white}
-input:checked{background:var(--mint)}
-input:checked:before{transform:translateX(16px);background:var(--ink)}
-#hint{font-size:14px;color:var(--gold);margin-left:-14px}
+#hint{font-size:14px;color:var(--gold)}
+#elapsed{accent-color:var(--gold);flex:1 1 200px;min-width:0;width:100%;height:12px}
+#elapsed[hidden]{display:none}
+@media(max-width:710px){#elapsed{flex-basis:100%}}
 kbd{margin-left:auto;color:var(--muted);font:14px var(--mono)}
 footer{color:var(--muted);justify-content:space-between;font-size:15px;padding:20px 3px 30px}
 a{color:var(--white);white-space:nowrap;text-decoration:none}
@@ -86,3 +85,14 @@ h2{margin:0 0 14px}
 }
 @media(prefers-reduced-motion:reduce){.output i{animation:none}}
 @media(forced-colors:active){#paint{display:none}textarea{color:CanvasText}input{appearance:auto}}
+#reader:not([hidden]){display:flex;align-items:center;gap:12px;margin:6px 0}
+#reader label{min-width:0;flex:1}
+#reader button{font-size:23px;background:var(--mint);color:var(--ink);height:34px;border-radius:8px;padding:0 12px}
+#answer{cursor:text;color:white;padding:5px 9px;width:100%;height:34px;min-width:0;border-radius:7px;outline-offset:1px;font:inherit;background:#253458;border:1px solid var(--line)}
+#answer:before{display:none}
+#var{color:var(--gold);max-width:38%;overflow:hidden;text-overflow:ellipsis}
+#result.busy:after{content:'';display:inline-block;vertical-align:-.08em;width:.8em;height:.8em;border:3px solid #ffc86340;border-top-color:var(--gold);border-right-color:var(--gold);margin-left:.5em;border-radius:50%;animation:waiting 1.15s linear infinite}
+@keyframes waiting{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#result.busy:after{animation:none}}
+@media(max-width:1020px){kbd{display:none}}
+@media(max-width:480px){.actions{gap:12px}.actions label{font-size:14px}#hint{order:5}.files{min-width:0;flex:1}.files select{max-width:100%}.output{height:170px}}

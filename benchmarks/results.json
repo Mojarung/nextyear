@@ -1,0 +1,93 @@
+{
+  "platform": "win32 x64",
+  "node": "v26.15.1",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "python": "Python 3.14.3",
+  "uv": "uv 0.13.6 (329bf9448 2026-10-26 x86_64-pc-windows-msvc)",
+  "cases": [
+    {
+      "name": "gcd",
+      "answer": "21",
+      "samples": {
+        "Rust": [
+          36.34,
+          33.11,
+          39.08
+        ],
+        "Python": [
+          165.33,
+          168.09,
+          166.8
+        ],
+        "JavaScript": [
+          101.4,
+          100.09,
+          104.59
+        ]
+      },
+      "median": {
+        "Rust": 36.34,
+        "Python": 166.8,
+        "JavaScript": 101.4
+      },
+      "steps": 16,
+      "scheduledMs": 1008000
+    },
+    {
+      "name": "factorial",
+      "answer": "720",
+      "samples": {
+        "Rust": [
+          31.05,
+          37.79,
+          31.91
+        ],
+        "Python": [
+          178.19,
+          187.73,
+          169.87
+        ],
+        "JavaScript": [
+          105.49,
+          104.92,
+          100.32
+        ]
+      },
+      "median": {
+        "Rust": 31.91,
+        "Python": 178.19,
+        "JavaScript": 104.92
+      },
+      "steps": 16,
+      "scheduledMs": 1008000
+    },
+    {
+      "name": "fibonacci",
+      "answer": "21",
+      "samples": {
+        "Rust": [
+          36.63,
+          45.74,
+          34.92
+        ],
+        "Python": [
+          187.06,
+          194.16,
+          178.29
+        ],
+        "JavaScript": [
+          115.76,
+          101.07,
+          107.46
+        ]
+      },
+      "median": {
+        "Rust": 36.63,
+        "Python": 187.06,
+        "JavaScript": 107.46
+      },
+      "steps": 29,
+      "scheduledMs": 1827000
+    }
+  ]
+}

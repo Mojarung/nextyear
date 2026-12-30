@@ -1,86 +1,101 @@
 # NextYear
 
-**Start in 2026. Finish in 2027.**
+**Rust finished in milliseconds. Sixty years later, we’re still on the first letter.**
 
-[Русский](README.ru.md) · [Download the offline playground](https://github.com/verikirill/nextyear/releases/latest/download/NextYear.html) · [Download the source](https://github.com/verikirill/nextyear/releases/latest/download/NextYear.zip)
+[Русский](README.ru.md) · [Windows x64 installer](https://github.com/Mojarung/nextyear/releases/latest/download/NextYear-Setup.exe) · [Offline playground](https://github.com/Mojarung/nextyear/releases/latest/download/NextYear.html) · [Source ZIP](https://github.com/Mojarung/nextyear/releases/latest/download/NextYear.zip)
 
-A tiny programming language with a very patient interpreter. Every ordinary instruction takes a second. If you sound impatient, it takes longer.
+![NextYear printing the first letter of the Russian word for cheese. Sixty years later the spinner is still going.](docs/loading.gif)
+
+A tiny bilingual programming language by **Mojarung**. Every ordinary instruction takes 63 seconds. Stretch a command or add a trailing exclamation mark and you pay another 63 seconds per extra character. This is the default speed.
 
 ```text
-# 1 second
 say "Hi!"
-# 3 seconds
 saaay "Hi!"
-# 5 seconds
 saaay "Hi!"!!
 ```
 
-The `--fast` flag makes everything twice as slow.
+1 minute 3 seconds. 3 minutes 9 seconds. 5 minutes 15 seconds. Removing the exclamation mark inside the quotes saves you exactly zero seconds.
 
-## Run it
+## The family photo
 
-Open **NextYear.html** from the release in your browser. The editor runs offline and can save your program as a UTF-8 `.nextyear` file. No account or build required.
-
-For the terminal, install Node.js 22 or newer and extract **NextYear.zip**. Run these commands in the extracted folder.
-
-```sh
-node cli.js program.nextyear
-node cli.js --fast program.nextyear
-node cli.js --check examples/family.nextyear
-```
-
-To add the `nextyear` command, run `npm install --global .` in the same folder and keep the folder in place.
-
-```sh
-nextyear program.nextyear
-```
-
-Use `-` to read standard input, `--check` to validate syntax only, and Ctrl+C to stop. Output goes to stdout. Errors and the New Year reminder go to stderr.
-
-## The whole language
+The camera is waiting for one complete line. Here's [family.nextyear](examples/family.nextyear).
 
 ```text
-# A countdown
-n = 3
-again n
-  say n
-  n = n - 1
-...
-if n == 0
-  saaay "Happy New Year!"
-...
+срочно "Сыр!"...
 ```
 
-| English | Russian | Behavior |
+That's Russian for `say "Cheese!"...`. Run `nextyear family.nextyear` and the first letter arrives after 63 seconds. An ellipsis after a print expression adds **two billion seconds between characters**, about **63.4 years** per gap. The camera is fictional. The wait is real.
+
+In a terminal, each step shows a spinner, the line number, a countdown and the expected local completion time for that step. The loader stays next to the first letter. Commands that ask for input show when the prompt will appear. Press Ctrl+C to cancel. Redirected stdout contains only program output.
+
+## Race to last place
+
+![Animated replay of three races. NextYear finishes last each time. Exact numbers below.](docs/race.gif)
+
+| Task | Result | Rust | JavaScript | Python via uv | NextYear scheduled wait |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Euclid's GCD of 1071 and 462](benchmarks/gcd.nextyear) | 21 | 36.34 ms | 101.40 ms | 166.80 ms | **16 min 48 s** |
+| [Factorial of 6](benchmarks/factorial.nextyear) | 720 | 31.91 ms | 104.92 ms | 178.19 ms | **16 min 48 s** |
+| [Fibonacci F(8)](benchmarks/fibonacci.nextyear) | 21 | 36.63 ms | 107.46 ms | 187.06 ms | **30 min 27 s** |
+
+The inputs and iterative algorithms match across all four languages. Rust, JavaScript and Python show the median of three fresh process runs on Windows x64. Wall time includes startup, printing and exit, including uv for Python. Rust was compiled ahead of time with `-O`.
+
+**Where the 30 minutes and 27 seconds come from.** NextYear takes 29 steps for F(8). Three assignments, one loop entry, eight rounds of three commands, then one print. At 63 seconds per step the program requests 1,827 seconds of sleep. The runner checks the actual answer and totals the scheduled waits on a test clock. A real run also has process and timer overhead. The gold track in the GIF uses a compressed scale and folds back on itself.
+
+[Raw measurements and versions](benchmarks/results.json) · [Rust](benchmarks/tasks.rs) · [JavaScript](benchmarks/tasks.js) · [Python](benchmarks/tasks.py) · [Runner](benchmarks/run.js)
+
+## Pick a way to run it
+
+- **Browser.** Download `NextYear.html` and open it locally. Load, edit, run and save a `.nextyear` file. Type responses right in the terminal. Works offline.
+- **Windows x64.** Run `NextYear-Setup.exe`. The interpreter, Node.js, examples and editor install under `%LOCALAPPDATA%\Programs\Mojarung\NextYear`. You can skip the installer's 42-second pause. Open a new terminal if you kept the user PATH option enabled. Run the same installer again to open the editor or uninstall. New or modified files stay in place. The installer is unsigned.
+- **Source.** With Node.js 22 or later, run `node cli.js program.nextyear`. No package dependencies. For a global command, run `npm install --global .` and keep the folder in place.
+
+## A program you can use
+
+Read two positive integers and find their greatest common divisor.
+
+```text
+say "First number?"
+ask a
+say "Second number?"
+ask b
+a = number(a)
+b = number(b)
+while b != 0
+  r = a % b
+  a = b
+  b = r
+...
+say "GCD = " + a
+```
+
+Try the [calculator](examples/calculator.nextyear), [string reversal](examples/reverse.nextyear) or [FizzBuzz](examples/fizzbuzz.nextyear). Check syntax with `nextyear --check program.nextyear`. Use `nextyear -` for source on stdin. Interactive programs need a file.
+
+| English | Russian | What it does |
 | --- | --- | --- |
-| `say "Hi!"` | `срочно "Привет!"` | Print one line |
-| `n = 3` | `счёт = 3` | Set a variable |
-| `again n` | `ещё счёт` | Evaluate the count once, then repeat the block |
-| `if n > 0` | `если счёт > 0` | Run the block for a nonzero number or nonempty string |
-| `...` | `...` | End a block, no delay |
-| `nextyear "Hi!"` | `куранты "Привет!"` | Print on the next January 1 at local midnight |
+| `say x` | `срочно x` | Print a line |
+| `ask name` | `спроси имя` | Read a line of text into a variable |
+| `if x`, `else` | `если x`, `иначе` | Choose a branch |
+| `while x` | `пока x` | Test before each iteration |
+| `again 3` | `ещё 3` | Repeat three times |
+| `...` | `...` | On a line of its own, close a block |
+| `number(x)`, `text(x)` | `число(x)`, `текст(x)` | Convert between numbers and strings |
+| `floor(x)` | `целое(x)` | Round down |
+| `len(x)`, `at(x, 0)` | `длина(x)`, `символ(x, 0)` | Length and zero-based indexing by Unicode code point |
+| `nextyear x` | `куранты x` | Legacy 0.1.0 command. Print at the next local New Year |
 
-- One instruction per line. Indentation is optional. A line starting with `#` is a comment. Names are case-sensitive. Commands ignore case.
-- Use decimal numbers and double-quoted strings with JSON escapes. Arithmetic supports `+ - * / %` and parentheses. Adding a string joins text. Comparisons `== != < <= > >=` yield 1 or 0.
-- Assignments, prints and block headers each cost one second when executed. Repeat a letter **in a command** or add a trailing `!` outside quotes to spend another second. Stretching a variable name makes a different variable.
-- The special `nextyear` instruction replaces the base second with a wait for the next local New Year. Extra letters and bangs add time after midnight. With `--fast` it targets the January after that and doubles extra delays.
-- Keep the tab or process open. Sleeping devices, throttled tabs and clock changes can delay the result. No busy waiting, background service or persistent alarm.
-- Each run has fresh variables. Source and string values have a 65,536 UTF-16 code unit limit. Expressions support up to 256 tokens, blocks 32 levels, and loops 0–10,000 iterations. Numbers use JavaScript floating point.
+One instruction per line. Indentation is optional. Start a comment line with `#`. Variables are case-sensitive. Assign with `=`. Strings use JSON double quotes and escapes. Arithmetic supports parentheses and `+ - * / %`. Adding a string concatenates. Comparisons `== != < <= > >=` return 1 or 0. Zero and empty strings are false.
 
-## A very unfair race
+Source and individual strings are limited to 65,536 UTF-16 code units. An expression can have 256 tokens and blocks can nest 32 levels deep. Repeat counts range from 0 to 10,000. A while loop can run forever. Closing the process loses progress. Sleeping computers and background tabs can take even longer.
 
-[The Rust program](examples/race.rs) prints `Hello, world!` right away. [NextYear](examples/race.nextyear) explicitly waits for January. The two programs do different jobs, so the timing tells you nothing about Rust performance.
+## Development
 
 ```sh
-rustc -O examples/race.rs -o race
-./race
-node cli.js examples/race.nextyear
+node --test
+node bundle.js
+node benchmarks/run.js
 ```
 
-On Windows run `.\race.exe`. Rust is optional. The [photo booth cue](examples/family.nextyear) only prints text and never accesses a camera. Try [the twelve-second rehearsal](examples/rehearsal.nextyear) any day of the year.
+The benchmark needs rustc, uv and a local Python interpreter. It checks every answer and writes `dist/results.json`. Build the installer on Windows with `pwsh -File installer/build.ps1`. The script verifies the official Node.js ZIP against a pinned SHA-256. Pass a local ZIP with `-Runtime` for an offline build.
 
-## Develop
-
-The browser and CLI share [engine.js](engine.js). No third-party dependencies. Run `node --test` for the tests and `node bundle.js` to create `dist/NextYear.html`. The unbundled `index.html` works directly in a browser too.
-
-[0BSD](LICENSE)
+NextYear code is available under [0BSD](LICENSE). The installer includes [Node.js 26.15.1](https://nodejs.org/dist/v26.15.1/) and its license in `runtime/LICENSE`.

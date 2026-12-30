@@ -1,6 +1,6 @@
 {
-  "name": "@verikirill/nextyear",
-  "version": "0.1.0",
+  "name": "@mojarung/nextyear",
+  "version": "0.2.0",
   "description": "The language that lets you leave work before your code does.",
   "license": "0BSD",
   "type": "commonjs",
@@ -13,6 +13,7 @@
   "files": [
     "engine.js",
     "cli.js",
+    "progress.js",
     "examples",
     "program.nextyear",
     "index.html",
@@ -23,6 +24,7 @@
   ],
   "scripts": {
     "test": "node --test",
-    "bundle": "node bundle.js"
+    "bundle": "node bundle.js",
+    "bench": "node benchmarks/run.js"
   }
 }
