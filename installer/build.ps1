@@ -22,7 +22,7 @@ try {
   $z=[IO.Compression.ZipArchive]::new($stream,[IO.Compression.ZipArchiveMode]::Create)
   $r=[IO.Compression.ZipFile]::OpenRead($Runtime)
   try {
-    foreach ($item in @('engine.js','cli.js','progress.js','package.json','program.nextyear','LICENSE','dist/NextYear.html','installer/nextyear.cmd')+@(Get-ChildItem examples -File -Filter '*.nextyear'|ForEach-Object {'examples/'+$_.Name})){
+    foreach ($item in @('engine.js','values.js','cli.js','progress.js','package.json','program.nextyear','LICENSE','dist/NextYear.html','installer/nextyear.cmd')+@(Get-ChildItem examples -File -Filter '*.nextyear'|ForEach-Object {'examples/'+$_.Name})){
       $name=$item.Replace('dist/','').Replace('installer/','bin/')
       $null=[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z,(Resolve-Path $item).Path,$name)
     }

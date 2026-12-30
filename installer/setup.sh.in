@@ -1,0 +1,49 @@
+#!/bin/sh
+# NextYear @VERSION@ for @SYSTEM@ @ARCH@. Offline, per user, without sudo.
+set -eu
+umask 077
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+case "$(uname -s)" in Linux) os=linux;; Darwin) os=macos;; *) fail 'Requires Linux or macOS.';; esac
+case "$(uname -m)" in x86_64|amd64) arch=x64;; arm64|aarch64) arch=arm64;; *) fail 'Requires x64 or ARM64.';; esac
+[ "$os-$arch" = '@SYSTEM@-@ARCH@' ] || fail "Download NextYear-$os-$arch.sh instead."
+case "$HOME" in /*) ;; *) fail 'HOME must be an absolute path.';; esac
+base="$HOME/.local/share/nextyear"
+dst="$base/@VERSION@"
+bin="$HOME/.local/bin"
+link="$bin/nextyear"
+if [ -e "$dst" ] || [ -L "$dst" ]; then fail "Already exists: $dst"; fi
+if [ -e "$link" ] || [ -L "$link" ]; then fail "Keeping existing command: $link"; fi
+if command -v tar >/dev/null 2>&1; then tar=tar
+elif command -v bsdtar >/dev/null 2>&1; then tar=bsdtar
+else fail 'Install tar first.'; fi
+mkdir -p "$base" "$bin"
+tmp=$(mktemp -d "$base/.install.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 130' INT TERM HUP
+tail -n +@START@ "$0" > "$tmp/code.tgz"
+if command -v sha256sum >/dev/null 2>&1; then digest=$(sha256sum < "$tmp/code.tgz")
+else digest=$(shasum -a 256 < "$tmp/code.tgz"); fi
+[ "${digest%% *}" = '@SHA@' ] || fail 'Damaged installer. Download it again.'
+mkdir "$tmp/app"
+"$tar" -xzf "$tmp/code.tgz" -C "$tmp/app"
+cd "$tmp/app"
+chmod 755 runtime/node nextyear
+version=$(./runtime/node cli.js --version) || fail 'Cannot run the bundled Node.js. On Linux use a glibc system.'
+[ "$version" = '@VERSION@' ] || fail 'Wrong package version.'
+./runtime/node cli.js --check examples/budget.nextyear >/dev/null
+i=42
+while [ "$i" -gt 0 ]; do
+  printf '\rNextYear %s   [%-42s]   %2ds ' "$version" "${bar:-}" "$i"
+  sleep 1
+  bar="${bar:-}="
+  i=$((i-1))
+done
+printf '\rNextYear %s   [%-42s]   done\n' "$version" "$bar"
+cd "$base"
+mkdir "$dst" || fail "Already exists: $dst"
+mv "$tmp/app" "$dst/app"
+ln -s "$dst/app/nextyear" "$link" || fail "Installed in $dst/app. Command name is taken."
+printf 'Installed in %s\n' "$dst/app"
+case ":$PATH:" in *":$bin:"*) ;; *) printf '%s\n' 'Add the following to your shell profile and run it in this terminal:' 'export PATH="$HOME/.local/bin:$PATH"' ;; esac
+printf '%s\n' 'nextyear --check "$HOME/.local/share/nextyear/@VERSION@/app/examples/budget.nextyear"' 'nextyear hello.nextyear'
+exit 0

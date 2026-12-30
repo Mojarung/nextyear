@@ -2,7 +2,7 @@
   <a href="README.md"><img src="docs/ru.svg" alt="Русский" width="116" height="32"></a>
 </p>
 
-![NextYear 0.3.0 · Mojarung · The later command prints “On my way” after 63 seconds. Replay at 15× speed.](docs/loading-en.gif)
+![NextYear 0.4.0 · Mojarung · The later command prints “On my way” after 63 seconds. Replay at 15× speed.](docs/loading-en.gif)
 
 > “We could rewrite it in Rust. Save a couple of milliseconds.”
 >
@@ -15,10 +15,10 @@
 > *The Mojarung team*
 
 <p align="center">
-  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear-Setup.exe"><strong>Download for Windows x64</strong></a>　·　
-  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear.html"><strong>Offline editor</strong></a>　·　
+  <a href="#download-nextyear-040"><strong>Download for Windows, Linux and macOS</strong></a>　·　
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear.html"><strong>Offline editor</strong></a>　·　
   <a href="docs/language.en.md">Language guide</a>　·　
-  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear.zip">Source ZIP</a>
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear.zip">Source ZIP</a>
 </p>
 
 ## Your first program in 63 seconds
@@ -31,7 +31,7 @@ later "On my way"
 
 **In a browser**, open the downloaded `NextYear.html`, paste the line and click **Run**. The editor works offline.
 
-**On Windows**, run `NextYear-Setup.exe`, leave the PATH box checked and open a new terminal in the folder containing your file. The installer includes Node.js and is unsigned. [Upgrading from 0.2.0](docs/language.en.md#upgrading).
+**On Windows**, run `NextYear-Setup.exe`, leave the PATH box checked and open a new terminal in the folder containing your file. The installer includes Node.js and is unsigned. [Upgrading from 0.2.0 or 0.3.0](docs/language.en.md#upgrading).
 
 ```sh
 nextyear --check hello.nextyear
@@ -41,6 +41,28 @@ nextyear hello.nextyear
 The first command checks syntax immediately. The second shows when to expect the output. Press **Ctrl+C** to cancel.
 
 **From source** on Linux, macOS or Windows, use Node.js 22 or later. Run `node cli.js examples/tomorrow.en.nextyear` from the project root.
+
+## Download NextYear 0.4.0
+
+| System | Installer with Node.js and examples |
+| --- | --- |
+| Windows | [x64](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-Setup.exe) |
+| macOS | [Apple Silicon](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-macos-arm64.sh) · [Intel](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-macos-x64.sh) |
+| Linux with glibc | [x64](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-linux-x64.sh) · [ARM64](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-linux-arm64.sh) |
+
+On Linux and macOS, open a terminal in your downloads folder and run `sh` with the downloaded filename, for example `sh NextYear-macos-arm64.sh`. Installation works offline without sudo. [Step-by-step guide](docs/language.en.md#linux-and-macos) · [Checksums](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/SHA256SUMS.txt)
+
+## Where did the money go?
+
+```nextyear
+expenses = [420, 890, 190]
+expenses = append(expenses, 250)
+later "Total " + sum(expenses)
+```
+
+You'll see **“Total 1750”** in 3 minutes and 9 seconds. Try not to buy anything else in the meantime.
+
+Version 0.4.0 adds lists, dictionaries, slices, string operations and user-defined functions with recursion. Try the [budget](examples/budget.nextyear), [word counter](examples/words.nextyear), [shopping cart](examples/cart.nextyear) or [prime finder](examples/primes.nextyear) in the editor.
 
 ## Today's to-do list
 
@@ -88,4 +110,4 @@ Rust, JavaScript and Python times are medians of three fresh process runs on Win
 
 ---
 
-**NextYear 0.3.0** · [Release notes](https://github.com/Mojarung/nextyear/releases/tag/v0.3.0) · [0BSD](LICENSE) · Mojarung
+**NextYear 0.4.0** · [Release notes](https://github.com/Mojarung/nextyear/releases/tag/v0.4.0) · [0BSD](LICENSE) · Mojarung

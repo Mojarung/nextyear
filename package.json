@@ -1,6 +1,6 @@
 {
   "name": "@mojarung/nextyear",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "The language that lets you leave work before your code does.",
   "license": "0BSD",
   "type": "commonjs",
@@ -12,6 +12,7 @@
   },
   "files": [
     "engine.js",
+    "values.js",
     "cli.js",
     "progress.js",
     "examples",

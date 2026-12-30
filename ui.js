@@ -3,6 +3,10 @@
 const $ = id => document.getElementById(id);
 const src = $('src'), result = $('result'), statusBox = $('status');
 const examples = {
+  budget: "# Сколько потратили и сколько осталось\nпусть бюджет будет 3000\nтраты = [420, 890, 190]\nтраты = добавить(траты, 250)\nпотом \"Потрачено \" + сумма(траты)\nпотом \"Осталось \" + (бюджет - сумма(траты))\nпотом \"В среднем \" + среднее(траты)",
+  words: "# Введи слова через пробел\nспроси строка\nчастоты = {}\nдля слово из разбить(низ(строка), \" \")\n  если слово == \"\"\n    дальше\n  до завтра\n  частоты[слово] = взять(частоты, слово, 0) + 1\nдо завтра\nдля слово из сортировать(ключи(частоты))\n  потом слово + \" × \" + частоты[слово]\nдо завтра",
+  cart: "function total(cart)\n  cost = 0\n  for item in cart\n    cost += item[\"price\"] * item[\"qty\"]\n  done\n  return cost\ndone\n\ncart = [{\"price\": 14, \"qty\": 2}, {\"price\": 5, \"qty\": 3}]\ncart[0][\"qty\"] += 1\nlater \"Total \" + total(cart)",
+  primes: "функция простое(n)\n  если n < 2\n    верни 0\n  до завтра\n  для d из диапазон(2, целое(корень(n)) + 1)\n    если n % d == 0\n      верни 0\n    до завтра\n  до завтра\n  верни 1\nдо завтра\n\nответ = []\nдля n из диапазон(2, 21)\n  если простое(n)\n    ответ = добавить(ответ, n)\n  до завтра\nдо завтра\nпотом соединить(ответ, \", \")",
   ru: "пусть дел будет 3\nповтори дел как n\n  потом n + \". Начну завтра\"\nдо завтра",
   en: "let tasks be 3\nrepeat tasks as n\n  later n + \". Tomorrow.\"\ndone",
   hello: 'say "3..."\nsay "2..."\nsay "1..."\nsaaay "Happy New Year!"',
@@ -34,6 +38,12 @@ const doc = [
   ['до завтра  /  done', 'Close a block on its own line. No extra wait.', 'Закрыть блок отдельной строкой. Ждать до завтра не придётся.'],
   ['срочно x  /  say x  ·  ещё n  /  again n', 'Older commands for output and loops still work. A line with ... also closes a block.', 'Старые команды вывода и повтора работают. Строка из трёх точек тоже закрывает блок.'],
   ['saaay "Hi!"!!','Two extra letters and two bangs outside the quotes make 315 seconds.','Две лишние буквы и два знака за кавычками дают 315 секунд.'],
+  ['a = [2, 4, 6]   ·   a[0] += 1','Lists start at zero. Use a[-1] for the last item.','Списки нумеруются с нуля. Последний элемент — a[-1].'],
+  ['d = {"tea": 2}   ·   d["tea"] += 1','Dictionary keys are strings. Use get(d, key, fallback) for a missing key.','Ключи словаря — строки. Функция взять(d, ключ, 0) вернёт 0 для отсутствующего ключа.'],
+  ['для x из a  /  for x in a','Iterate over items, letters or keys. Use break or continue.','Перебрать элементы, символы или ключи. Команды прерви и дальше управляют циклом.'],
+  ['функция f(x)  /  function f(x)','Use return x ** 2 to return a square. Close with done.','Команда верни x ** 2 вернёт квадрат. Закрой функцию строкой до завтра.'],
+  ['сумма(a)  /  sum(a)   ·   среднее(a)  /  avg(a)','Also min, max, abs, sqrt and round. Use and, or, not for conditions.','Ещё есть минимум, максимум, модуль, корень и округлить. Для условий используй и, или, не.'],
+  ['разбить(s, " ")  /  split(s, " ")','Use join(a, ", "), trim(s), lower(s), upper(s) or replace(s, "a", "b").','Есть соединить(a, ", "), обрезать(s), низ(s), верх(s) и заменить(s, "а", "б").'],
   ['год = 2026 + 1','Assign a value. Math uses + - * / % and parentheses. Join text with +.','Присвоить значение. Доступны + - * / % и скобки. Строки можно сложить через +.'],
   ['if год == 2027   /   если год == 2027','Run a block if true. Comparisons use == != < > <= >=.','Выполнить блок, если условие верно. Сравнения через == != < > <= >=.'],
   ['say "Hi!"...  /  срочно "Сыр!"...', 'Wait two billion seconds between characters.', 'Два миллиарда секунд между символами.'],
@@ -89,7 +99,7 @@ function lines(current = 0) {
   $('nums').innerHTML = nums.join('\n') + '\n ';
   align();
 }
-const keywords = new Set([...commands.keys(), 'будет', 'be', 'как', 'as', 'до', 'завтра', 'done']);
+const keywords = new Set([...commands.keys(), 'из', 'in', 'и', 'или', 'не', 'and', 'or', 'not', 'будет', 'be', 'как', 'as', 'до', 'завтра', 'done']);
 function paint() {
   const box = $('paint');
   box.replaceChildren();
@@ -99,7 +109,7 @@ function paint() {
     box.append(src.value.slice(i, m.index));
     const s = document.createElement('span');
     s.className = m[1]?'comment':m[2]?'str':m[4]?'num':m[5]?'delay':
-      keywords.has(m[3].toLowerCase().replace(/(.)\1+/gu,'$1'))?'kw':'';
+      values.functions.has(m[3]) || keywords.has(m[3].toLowerCase().replace(/(.)\1+/gu,'$1'))?'kw':'';
     s.textContent = m[0];
     box.append(s);
     i = m.index + m[0].length;

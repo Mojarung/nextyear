@@ -2,7 +2,7 @@
   <a href="README.en.md"><img src="docs/en.svg" alt="English" width="116" height="32"></a>
 </p>
 
-![NextYear 0.3.0 · Mojarung · Команда «потом» выводит «Я уже выхожу» через 63 секунды. Анимация ускорена в 15 раз.](docs/loading.gif)
+![NextYear 0.4.0 · Mojarung · Команда «потом» выводит «Я уже выхожу» через 63 секунды. Анимация ускорена в 15 раз.](docs/loading.gif)
 
 > «А давайте перепишем на Rust? Сэкономим пару миллисекунд».
 >
@@ -15,10 +15,10 @@
 > *Команда Mojarung*
 
 <p align="center">
-  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear-Setup.exe"><strong>Скачать для Windows x64</strong></a>　·　
-  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear.html"><strong>Офлайн-редактор</strong></a>　·　
+  <a href="#скачать-nextyear-040"><strong>Скачать для Windows, Linux и macOS</strong></a>　·　
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear.html"><strong>Офлайн-редактор</strong></a>　·　
   <a href="docs/language.md">Справочник</a>　·　
-  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.3.0/NextYear.zip">Исходники</a>
+  <a href="https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear.zip">Исходники</a>
 </p>
 
 ## Первая программа за 63 секунды
@@ -31,7 +31,7 @@ NextYear — язык программирования с командами н�
 
 **В браузере** открой скачанный `NextYear.html`, вставь строку в редактор и нажми **Запустить**. Всё работает без интернета.
 
-**В Windows** запусти `NextYear-Setup.exe`, оставь галочку PATH и открой новый терминал в папке с файлом. Node.js уже в комплекте. Установщик без цифровой подписи. [Как обновиться с 0.2.0](docs/language.md#обновление).
+**В Windows** запусти `NextYear-Setup.exe`, оставь галочку PATH и открой новый терминал в папке с файлом. Node.js уже в комплекте. Установщик без цифровой подписи. [Как обновиться с 0.2.0 или 0.3.0](docs/language.md#обновление).
 
 ```sh
 nextyear --check hello.nextyear
@@ -41,6 +41,28 @@ nextyear hello.nextyear
 Первая команда сразу проверит синтаксис. Вторая покажет, во сколько появится ответ. Остановить ожидание можно через **Ctrl+C**.
 
 **Из исходников** на Linux, macOS и Windows нужен Node.js 22 или новее. Из корня проекта запусти `node cli.js examples/tomorrow.nextyear`.
+
+## Скачать NextYear 0.4.0
+
+| Система | Установщик с Node.js и примерами |
+| --- | --- |
+| Windows | [x64](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-Setup.exe) |
+| macOS | [Apple Silicon](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-macos-arm64.sh) · [Intel](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-macos-x64.sh) |
+| Linux с glibc | [x64](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-linux-x64.sh) · [ARM64](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear-linux-arm64.sh) |
+
+На Linux и macOS открой терминал в папке загрузки и запусти `sh` с именем скачанного файла, например `sh NextYear-macos-arm64.sh`. Установка проходит без sudo и интернета. [Пошаговая инструкция](docs/language.md#linux-и-macos) · [Контрольные суммы](https://github.com/Mojarung/nextyear/releases/download/v0.4.0/SHA256SUMS.txt)
+
+## Куда делись деньги
+
+```nextyear
+траты = [420, 890, 190]
+траты = добавить(траты, 250)
+потом "Итого " + сумма(траты)
+```
+
+Ответ **«Итого 1750»** появится через 3 минуты 9 секунд. За это время постарайся ничего больше не купить.
+
+В 0.4.0 есть списки, словари, срезы, операции со строками и свои функции с рекурсией. Открой в редакторе [бюджет](examples/budget.nextyear), [подсчёт слов](examples/words.nextyear), [корзину магазина](examples/cart.nextyear) или [поиск простых чисел](examples/primes.nextyear).
 
 ## Планы на сегодня
 
@@ -88,4 +110,4 @@ nextyear hello.nextyear
 
 ---
 
-**NextYear 0.3.0** · [Что изменилось](https://github.com/Mojarung/nextyear/releases/tag/v0.3.0) · [0BSD](LICENSE) · Mojarung
+**NextYear 0.4.0** · [Что изменилось](https://github.com/Mojarung/nextyear/releases/tag/v0.4.0) · [0BSD](LICENSE) · Mojarung

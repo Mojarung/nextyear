@@ -1,0 +1,11 @@
+function total(cart)
+  cost = 0
+  for item in cart
+    cost += item["price"] * item["qty"]
+  done
+  return cost
+done
+
+cart = [{"price": 14, "qty": 2}, {"price": 5, "qty": 3}]
+cart[0]["qty"] += 1
+later "Total " + total(cart)

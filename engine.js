@@ -1,6 +1,9 @@
 'use strict';
 
 const commands = new Map([
+  ['функция','fn'], ['function','fn'], ['верни','return'], ['return','return'],
+  ['для','for'], ['for','for'], ['прерви','break'], ['break','break'],
+  ['дальше','continue'], ['continue','continue'],
   ['пусть', 'bind'], ['let', 'bind'],
   ['повтори', 'repeat'], ['repeat', 'repeat'],
   ['потом', 'print'], ['later', 'print'],
@@ -12,29 +15,28 @@ const commands = new Map([
   ['else','else'], ['иначе','else']
 ]);
 
-function builtin(name, args) {
-  function number(s) {
-    if (!String(s).trim() || !Number.isFinite(Number(s))) throw Error('Expected a number.');
-    return Number(s);
-  }
-  function at(s,i) {
-    const a=Array.from(String(s));
-    if (!Number.isInteger(i) || i<0 || i>=a.length) throw Error('Index out of bounds.');
-    return a[i];
-  }
-  const f = new Map([
-    ['number', number], ['число', number], ['text', String], ['текст', String],
-    ['len', s=>Array.from(String(s)).length], ['длина', s=>Array.from(String(s)).length],
-    ['floor', x=>Math.floor(number(x))], ['целое', x=>Math.floor(number(x))],
-    ['at', at], ['символ', at]
-  ]).get(name);
-  if (!f || args.length!==f.length) throw Error('Unknown function or wrong arguments: '+name);
-  return env=>f(...args.map(arg=>arg(env)));
+
+const values = typeof module !== 'undefined' ? require('./values.js') : NextYearValues;
+const rank = new Map([
+  ['||',1],['or',1],['или',1],['&&',2],['and',2],['и',2],
+  ['==',3],['!=',3],['<',3],['>',3],['<=',3],['>=',3],
+  ['+',4],['-',4],['*',5],['/',5],['%',5],['**',7]
+]);
+function read(env,id) {
+  if (env.has(id)) return env.get(id);
+  if (id==='true' || id==='истина') return 1;
+  if (id==='false' || id==='ложь') return 0;
+  throw Error('Still waiting for ' + id + ' to be defined.');
+}
+async function evaluate(args,ctx) {
+  const out=[];
+  for (const arg of args) out.push(await arg(ctx));
+  return out;
 }
 
-// Parse once, even if a loop is going to take all winter.
-function expression(s) {
-  const re = /\s*(?:(\d+(?:\.\d+)?)|("(?:[^"\\]|\\.)*")|([\p{L}_][\p{L}_\d]*)|(==|!=|<=|>=|[-+*/%()<>,]))/uy;
+// Expressions compile once. Calls run left to right, including any waits inside a function.
+function expression(s,calls,line,target) {
+  const re = /\s*(?:(\d+(?:\.\d+)?)|("(?:[^"\\]|\\.)*")|([\p{L}_][\p{L}_\d]*)|(\*\*|&&|\|\||==|!=|<=|>=|[-+*/%]=|[-+*/%()<>,\[\]{}:=!]))/uy;
   const t = [];
   while (re.lastIndex < s.length) {
     const m = re.exec(s);
@@ -42,73 +44,103 @@ function expression(s) {
     if (t.length >= 256) throw Error('Expression too long.');
     t.push(m.slice(1));
   }
-  const rank = new Map([['==',1],['!=',1],['<',1],['>',1],['<=',1],['>=',1],
-    ['+',2],['-',2],['*',3],['/',3],['%',3]]);
-  let i = 0;
-  function parse(min = 1) {
-    const [n, str, id, op] = t[i++] || [];
+  let i=0;
+  const peek = () => t[i]?.[3] ?? t[i]?.[2];
+  function take(k) {
+    if (peek()!==k) throw Error('Expected '+k+'.');
+    i++;
+  }
+  function args(end,keys) {
+    const args=[];
+    if (peek()!==end) for (;;) {
+      if (keys) {
+        const str=t[i++]?.[1];
+        if (!str) throw Error('Expected a quoted key.');
+        const key=JSON.parse(str);
+        if (keys.includes(key)) throw Error('Duplicate key.');
+        keys.push(key);
+        take(':');
+      }
+      args.push(parse());
+      if (peek()!==',') break;
+      i++;
+    }
+    take(end);
+    return args;
+  }
+  function subscript() {
+    take('[');
+    const index=parse();
+    take(']');
+    return index;
+  }
+  function parse(min=1) {
+    const [n,str,id,op]=t[i++]||[];
     let left;
     if (n || str) {
-      const v = str ? JSON.parse(str) : Number(n);
-      if (n && !Number.isFinite(v)) throw Error('Number too large.');
+      const v = str ? JSON.parse(str) : values.check(Number(n));
       left = () => v;
-    } else if (id && t[i]?.[3] === '(') {
-      i++;
-      const args=[parse()];
-      while (t[i]?.[3]===',') { i++; args.push(parse()); }
-      if (t[i++]?.[3]!==')') throw Error('Missing ).');
-      left=builtin(id,args);
-    } else if (id) {
-      left = env => {
-        if (!env.has(id)) throw Error('Still waiting for ' + id + ' to be defined.');
-        return env.get(id);
+    } else if (op==='[' || op==='{') {
+      const keys=op==='{' ? [] : null;
+      const parts=args(keys?'}':']',keys);
+      left=async ctx=>{
+        const vals=await evaluate(parts,ctx);
+        return values.check(keys ? Object.fromEntries(keys.map((k,j)=>[k,vals[j]])) : vals);
       };
-    } else if (op === '(') {
-      left = parse();
-      if (t[i++]?.[3] !== ')') throw Error('Missing ).');
-    } else if (op === '-') {
-      const a = parse(4);
-      left = env => binary('-', 0, a(env));
+    } else if (id && peek()==='(' && id!=='not' && id!=='не') {
+      i++;
+      const parts=args(')'), builtin=values.functions.get(id);
+      if (builtin) {
+        if (parts.length<builtin.min || parts.length>builtin.max) throw Error('Wrong arguments: '+id);
+      } else calls.push({id,line,arity:parts.length});
+      left=async ctx=>{
+        const vals=await evaluate(parts,ctx);
+        return builtin ? values.check(builtin.fn(...vals)) : ctx.invoke(id,vals);
+      };
+    } else if (op==='!' || ((id==='не'||id==='not') && i<t.length && ![')',']','}',','].includes(peek()))) {
+      const arg=parse(op==='!'?6:3);
+      left=async ctx=>Number(!await arg(ctx));
+    } else if (id) {
+      left=ctx=>read(ctx.vars,id);
+    } else if (op==='(') {
+      left=parse();
+      take(')');
+    } else if (op==='-' || op==='+') {
+      const arg=parse(6);
+      left=async ctx=>values.binary(op,0,await arg(ctx));
     } else throw Error('Expected a value.');
-    while (rank.get(t[i]?.[3]) >= min) {
-      const k = t[i++][3], a = left, b = parse(rank.get(k) + 1);
-      left = env => binary(k, a(env), b(env));
+    while (peek()==='[') {
+      const a=left, idx=subscript();
+      left=async ctx=>values.get(await a(ctx),await idx(ctx));
+    }
+    while (rank.get(peek())>=min) {
+      const k=peek(), p=rank.get(k);
+      i++;
+      const a=left,b=parse(k==='**'?p:p+1);
+      if (p===1) left=async ctx=>Number(Boolean(await a(ctx) || await b(ctx)));
+      else if (p===2) left=async ctx=>Number(Boolean(await a(ctx) && await b(ctx)));
+      else left=async ctx=>values.binary(k,await a(ctx),await b(ctx));
     }
     return left;
   }
-  const f = parse();
-  if (i !== t.length) throw Error('Unexpected text after expression.');
-  return f;
-}
-
-function binary(k, a, b) {
-  if (k === '==') return Number(a === b);
-  if (k === '!=') return Number(a !== b);
-  if (k === '+' && (typeof a === 'string' || typeof b === 'string')) {
-    if (String(a).length + String(b).length > 65536) throw Error('String too long.');
-    return a + b;
+  const indices=[];
+  let op;
+  if (target) {
+    while (peek()==='[') indices.push(subscript());
+    op=peek();
+    if (!['=','+=','-=','*=','/=','%='].includes(op)) throw Error('Expected assignment.');
+    i++;
   }
-  if (typeof a !== 'number' || typeof b !== 'number') throw Error('Expected numbers.');
-  if ((k === '/' || k === '%') && !b) throw Error('Even eternity cannot divide by zero.');
-  let x;
-  switch (k) {
-    case '<': return Number(a < b);
-    case '>': return Number(a > b);
-    case '<=': return Number(a <= b);
-    case '>=': return Number(a >= b);
-    case '+': x = a + b; break;
-    case '-': x = a - b; break;
-    case '*': x = a * b; break;
-    case '/': x = a / b; break;
-    case '%': x = a % b; break;
-  }
-  if (!Number.isFinite(x)) throw Error('Number too large.');
-  return x;
+  const f=parse();
+  if (i!==t.length) throw Error('Unexpected text after expression.');
+  if (!target || (!indices.length && op==='=')) return f;
+  return async ctx=>values.update(read(ctx.vars,target),await evaluate(indices,ctx),op,await f(ctx));
 }
 
 function compile(src) {
   if (src.length > 65536) throw Error('Source exceeds 65536 characters.');
   const root = {body: []}, stack = [root];
+  const calls=[], defs=new Map();
   const lines = src.split(/\r\n?|\n/);
   for (let i = 0; i < lines.length; i++) {
     const s = lines[i].trim();
@@ -133,15 +165,35 @@ function compile(src) {
       const m = /^([\p{L}_][\p{L}_\d]*)(.*)$/u.exec(row);
       if (!m) throw Error('Expected a command or assignment.');
       const id = m[1], rest = m[2].trimStart();
-      const set = rest.startsWith('=') && !rest.startsWith('==');
+      const set = /^(?:[-+*/%]=|=(?!=))/.test(rest) || m[2].startsWith('[');
       const word = id.toLowerCase().replace(/(.)\1+/gu, '$1');
       const op = set ? 'set' : commands.get(word);
-      if (!op || (!set && !/^\s/u.test(m[2]))) throw Error('Unknown command or missing space after ' + id + '.');
+      const jump = op==='break' || op==='continue';
+      if (jump && (rest || !stack.some(b=>['repeat','while','for'].includes(b.op)))) throw Error('Expected a loop.');
+      if (op==='return' && !stack.some(b=>b.op==='fn')) throw Error('Return outside a function.');
+      if (!op || (!jump && !set && !/^\s/u.test(m[2]))) throw Error('Unknown command or missing space after ' + id + '.');
       if (op==='else' || (letters && op!=='print')) throw Error('Unexpected suffix or branch.');
       const cost = 1 + (set ? 0 : id.length - word.length) + s.length - end.length - (letters ? 3 : 0);
       if (op==='ask' && !/^[\p{L}_][\p{L}_\d]*$/u.test(rest)) throw Error('Expected a variable.');
       const n = {op, id:op==='ask'?rest:id, cost, letters, line:i+1};
-      let expr = set ? rest.slice(1).trim() : rest;
+      let expr = rest;
+      if (op==='fn') {
+        const f=/^([\p{L}_][\p{L}_\d]*)\s*\(([^()]*)\)$/u.exec(rest);
+        if (!f || stack.length!==1) throw Error('Expected a top-level function name(parameters).');
+        n.id=f[1];
+        n.params=f[2].trim() ? f[2].split(',').map(p=>p.trim()) : [];
+        if (defs.has(n.id) || values.functions.has(n.id) || ['not','не'].includes(n.id))
+          throw Error('Function name already in use: '+n.id);
+        if (new Set(n.params).size!==n.params.length || n.params.some(p=>!/^[\p{L}_][\p{L}_\d]*$/u.test(p)))
+          throw Error('Invalid or duplicate parameter.');
+        defs.set(n.id,n);
+      }
+      if (op==='for') {
+        const f=/^([\p{L}_][\p{L}_\d]*)\s+(?:из|in)\s+(.+)$/iu.exec(rest);
+        if (!f) throw Error('Expected «для x из списка» or «for x in items».');
+        n.index=f[1];
+        expr=f[2];
+      }
       if (op === 'bind') {
         const a = /^([\p{L}_][\p{L}_\d]*)\s+(?:будет|be)\s+(.+)$/iu.exec(rest);
         if (!a) throw Error('Expected «пусть имя будет значение» or «let name be value».');
@@ -156,9 +208,9 @@ function compile(src) {
           n.index = a[2];
         }
       }
-      n.val = op==='ask' ? null : expression(expr);
+      if (op!=='ask' && op!=='fn' && !jump) n.val=expression(expr,calls,n.line,set?id:null);
       stack.at(-1).body.push(n);
-      if (op === 'if' || op === 'repeat' || op === 'while') {
+      if (['if','repeat','while','for','fn'].includes(op)) {
         if (stack.length > 32) throw Error('Too many nested blocks.');
         n.body = [];
         stack.push(n);
@@ -168,6 +220,10 @@ function compile(src) {
     }
   }
   if (stack.length > 1) throw Error('Line ' + stack.at(-1).line + ' — close the block with «до завтра», done or ...');
+  for (const {id,line,arity} of calls) {
+    if (defs.get(id)?.params.length!==arity)
+      throw Error('Line '+line+' — unknown function or wrong arguments: '+id);
+  }
   return root.body;
 }
 
@@ -206,12 +262,27 @@ async function pause(ms,signal) {
     ms-=chunk;
   }
 }
+
 async function run(src, {out = console.log, wait = pause, signal, step,
   january = midnight, partial, input} = {}) {
-  const env = new Map();
-  let count = 0;
-  async function block(body) {
+  const program = compile(src), globals = new Map();
+  const defs = new Map(program.filter(n=>n.op==='fn').map(n=>[n.id,n]));
+  let count=0, depth=0;
+  async function invoke(id,args) {
+    if (depth>=64) throw Error('Maximum call depth is 64.');
+    const fn=defs.get(id), vars=new Map(globals);
+    fn.params.forEach((name,i)=>vars.set(name,args[i]));
+    depth++;
+    try {
+      const result=await block(fn.body,{vars,invoke});
+      if (!result) throw Error('Function '+id+' finished without returning a value.');
+      return result.value;
+    } finally { depth--; }
+  }
+  async function block(body,ctx) {
+    const env=ctx.vars;
     for (const n of body) do {
+      if (n.op==='fn') break;
       signal?.throwIfAborted();
       const years = Number(n.op==='newyear');
       const ms = (n.cost - years) * 63000;
@@ -221,24 +292,28 @@ async function run(src, {out = console.log, wait = pause, signal, step,
       if (ms) await wait(ms, signal);
       signal?.throwIfAborted();
       count++;
+      if (n.op==='break' || n.op==='continue') return n;
       let v;
       try {
-        if(n.op==='ask'){
-          if(!input) throw Error('Input is unavailable.');
+        if (n.op==='ask') {
+          if (!input) throw Error('Input is unavailable.');
           v=await input(n.id,signal);
-          signal?.throwIfAborted();
-          if(typeof v!=='string') throw Error('End of input.');
-          if(v.length>65536)throw Error('Input too long.');
-        }else v = n.val(env);
-        if (n.op === 'repeat' && (!Number.isSafeInteger(v) || v < 0 || v > 10000))
+          if (typeof v!=='string') throw Error('End of input.');
+          if (v.length>65536) throw Error('Input too long.');
+        } else v=await n.val(ctx);
+        signal?.throwIfAborted();
+        if (n.op==='repeat' && (!Number.isSafeInteger(v) || v<0 || v>10000))
           throw Error('Repeat count must be an integer from 0 to 10000.');
+        if (n.op==='for') v=values.items(v);
       } catch (e) {
         signal?.throwIfAborted();
-        throw Error('Line ' + n.line + ' — ' + e.message);
+        if (/^Line \d+ —/.test(e.message)) throw e;
+        throw Error('Line '+n.line+' — '+e.message);
       }
+      if (n.op==='return') return {op:'return',value:v};
       if (n.op==='set' || n.op==='ask') env.set(n.id, v);
       if (n.letters) {
-        const chars=Array.from(String(v));
+        const chars=Array.from(values.text(v));
         const gap=2_000_000_000_000;
         for(let i=0;i<chars.length-1;i++){
           partial?.(chars[i]);
@@ -246,27 +321,38 @@ async function run(src, {out = console.log, wait = pause, signal, step,
           await wait(gap,signal);
           signal?.throwIfAborted();
         }
-        out(partial ? chars.at(-1)??'' : String(v));
-      }else if (n.op==='print'||n.op==='newyear') out(String(v));
-      if (n.op==='if') await block(v?n.body:n.other||[]);
-      if (n.op==='while') {
-        if(!v) break;
-        await block(n.body);
+        out(partial ? chars.at(-1)??'' : values.text(v));
+      } else if (n.op==='print'||n.op==='newyear') out(values.text(v));
+      if (n.op==='if') {
+        const jump=await block(v?n.body:n.other||[],ctx);
+        if (jump) return jump;
       }
-      if (n.op === 'repeat' && n.body.length) {
-        const key = n.index, prev = env.get(key);
-        for (let i = 1; i <= v; i++) {
-          if (key) env.set(key, i);
-          await block(n.body);
-        }
-        if (key) {
-          if (prev === undefined) env.delete(key);
-          else env.set(key, prev);
+      if (n.op==='while') {
+        if (!v) break;
+        const jump=await block(n.body,ctx);
+        if (jump?.op==='break') break;
+        if (jump?.op==='return') return jump;
+      }
+      if ((n.op==='repeat'||n.op==='for') && n.body.length) {
+        const key=n.index, prev=env.get(key), each=n.op==='for';
+        const length=each?v.length:v;
+        try {
+          for (let i=0;i<length;i++) {
+            if (key) env.set(key,each?v[i]:i+1);
+            const jump=await block(n.body,ctx);
+            if (jump?.op==='break') break;
+            if (jump?.op==='return') return jump;
+          }
+        } finally {
+          if (key) {
+            if (prev===undefined) env.delete(key);
+            else env.set(key,prev);
+          }
         }
       }
     } while (n.op==='while');
   }
-  await block(compile(src));
+  await block(program,{vars:globals,invoke});
   return count;
 }
 

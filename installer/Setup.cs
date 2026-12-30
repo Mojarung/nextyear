@@ -12,13 +12,17 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("NextYear Setup")]
 [assembly: AssemblyCompany("Mojarung")]
-[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyVersion("0.4.0.0")]
 
 sealed class Setup : Form {
     static readonly string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs","Mojarung","NextYear");
     static readonly string bin = Path.Combine(root,"bin");
-    const string marker = ".nextyear-0.3.0";
-    const string previous = ".nextyear-0.2.0";
+    const string marker = ".nextyear-0.4.0";
+    static string PriorVersion(){
+        foreach(string v in new[]{"0.3.0","0.2.0"})
+            if(File.Exists(Path.Combine(root,".nextyear-"+v)))return v;
+        return null;
+    }
     static readonly bool ru = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru";
     static string T(string r,string e){return ru?r:e;}
 
@@ -53,13 +57,14 @@ sealed class Setup : Form {
         if(Directory.Exists(dir)&&(File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0)throw new IOException(dir);
     }
     // A private staging directory is promoted only after every file is written.
-    static void Extract(string target, bool upgrade=false){
+    static void Extract(string target, string prior=null){
         if(!Environment.Is64BitOperatingSystem)throw new PlatformNotSupportedException("Windows x64");
         string path=Path.GetFullPath(target).TrimEnd('\\');
-        string backup=path+"-0.2.0", state="Local";
+        bool upgrade=prior!=null;
+        string backup=path+"-"+prior, state="Local";
         if(upgrade){
             CheckDir(path);
-            string old=Path.Combine(path,previous);
+            string old=Path.Combine(path,".nextyear-"+prior);
             if(path!=root || (File.GetAttributes(old)&FileAttributes.ReparsePoint)!=0)throw new IOException(old);
             state=File.ReadAllText(old);
             if(state!="Local"&&state!="Path")throw new IOException(old);
@@ -131,6 +136,7 @@ sealed class Setup : Form {
     readonly Timer timer=new Timer();
     readonly Stopwatch clock=new Stopwatch();
     readonly Color amber=Color.FromArgb(255,199,102),milk=Color.FromArgb(255,242,212);
+    string prior;
     bool installed,upgrade,waiting,busy;
     double amount;
     Setup(){
@@ -186,22 +192,23 @@ sealed class Setup : Form {
         amount=installed?1:0;waiting=false;
         caption.Text=installed?T("Успели. Можно писать код.","Done. Time to write code."):T("Установка без спешки","Take your time.");
         body.Text=installed?T("Примеры в папке examples. Для команды nextyear открой новый терминал.\n","Find samples in examples. For nextyear on PATH, open a new terminal.\n")+root:T("Редактор, примеры и интерпретатор. Windows x64, без интернета.\n","Editor, examples and interpreter. Windows x64, offline.\n")+root;
-        upgrade=!installed&&File.Exists(Path.Combine(root,previous));
+        prior=installed?null:PriorVersion();
+        upgrade=prior!=null;
         pathBox.Visible=!installed&&!upgrade;
         go.Text=installed?T("Открыть редактор","Open editor"):T("Установить","Install");
         alt.Text=installed?T("Удалить NextYear","Uninstall NextYear"):T("Закрыть","Close");
         if(upgrade){
-            caption.Text=T("Обновить NextYear до 0.3.0?","Update NextYear to 0.3.0?");
-            body.Text=T("Настройки PATH сохранятся. Папку со старой версией и твоими программами переименуем в NextYear-0.2.0.","We'll keep your PATH settings and rename the folder with the old version and your programs to NextYear-0.2.0.");
+            caption.Text=T("Обновить NextYear до 0.4.0?","Update NextYear to 0.4.0?");
+            body.Text=T("Настройки PATH сохранятся. Папку со старой версией и твоими программами переименуем в NextYear-"+prior+".","We'll keep your PATH settings and rename the folder with the old version and your programs to NextYear-"+prior+".");
             go.Text=T("Обновить","Update");
         }
         bool blocked=(!installed&&!upgrade&&(Directory.Exists(root)||File.Exists(root))) ||
-                     (upgrade&&(Directory.Exists(root+"-0.2.0")||File.Exists(root+"-0.2.0")));
+                     (upgrade&&(Directory.Exists(root+"-"+prior)||File.Exists(root+"-"+prior)));
         go.Enabled=!blocked;
         if(blocked){
             pathBox.Visible=false;
             caption.Text=T("Папка уже занята","Folder already in use");
-            body.Text=T("Перемести эту папку и снова запусти установщик.\n","Move this folder and run setup again.\n")+root+(upgrade?"-0.2.0":"");
+            body.Text=T("Перемести эту папку и снова запусти установщик.\n","Move this folder and run setup again.\n")+root+(upgrade?"-"+prior:"");
         }
         Invalidate();
     }
@@ -218,7 +225,7 @@ sealed class Setup : Form {
         body.Text=root;
         bool updatePath=!upgrade && pathBox.Checked;
         Work(delegate{
-            Extract(root,upgrade);
+            Extract(root,prior);
             if(updatePath && PathEntry(true))File.WriteAllText(Path.Combine(root,marker),"Path");
         });
     }
@@ -247,7 +254,7 @@ sealed class Setup : Form {
                 if(x>366 && (x<450||y<62||y>95))g.FillEllipse(i%4==0?a:b,x,y,r,r);
             }
             g.DrawString("NextYear",title,b,114,42);
-            g.DrawString("0.3.0   /   MOJARUNG",detail,a,121,105);
+            g.DrawString("0.4.0   /   MOJARUNG",detail,a,121,105);
             g.TranslateTransform(76,82);
             if(waiting)g.RotateTransform((float)(180*Math.Pow((clock.Elapsed.TotalSeconds%4)/4,7)));
             g.DrawLines(pen,new[]{new Point(-22,-29),new Point(22,-29),new Point(19,-17),new Point(-19,17),new Point(-22,29),new Point(22,29),new Point(19,17),new Point(-19,-17),new Point(-22,-29)});
