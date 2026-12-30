@@ -23,8 +23,6 @@
 
 ## The family photo
 
-*1:08 · English audio and captions*
-
 https://github.com/user-attachments/assets/cac0827a-522c-4fd6-9d60-62c31b396449
 
 ## Your first program in 63 seconds
