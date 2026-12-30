@@ -21,6 +21,12 @@
   <a href="https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear.zip">Исходники</a>
 </p>
 
+## Семейное фото
+
+*1:08 · Русская озвучка · В финале есть мат*
+
+https://github.com/user-attachments/assets/127d723c-2438-420d-a372-2f5dbd498e27
+
 ## Первая программа за 63 секунды
 
 NextYear — язык программирования с командами на русском и английском. Сохрани одну строку в `hello.nextyear` в кодировке UTF-8.

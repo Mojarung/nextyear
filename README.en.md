@@ -21,6 +21,12 @@
   <a href="https://github.com/Mojarung/nextyear/releases/download/v0.4.0/NextYear.zip">Source ZIP</a>
 </p>
 
+## The family photo
+
+*1:08 · English audio and captions*
+
+https://github.com/user-attachments/assets/cac0827a-522c-4fd6-9d60-62c31b396449
+
 ## Your first program in 63 seconds
 
 NextYear is a programming language with English and Russian keywords. Save this line as `hello.nextyear` in UTF-8.
