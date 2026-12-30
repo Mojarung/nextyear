@@ -1,0 +1,6 @@
+node_modules/
+.codegraph/
+dist/
+*.exe
+*.pdb
+.DS_Store

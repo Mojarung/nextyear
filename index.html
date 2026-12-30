@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>NextYear • Playground</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <nav class="wrap">
+    <span class="version"><svg width="20" height="24" viewBox="0 0 10 12" aria-hidden="true"><path fill="#fff" d="M0 0h10v1H9v2H8v1H7v1H6v2h1v1h1v1h1v2h1v1H0v-1h1V9h1V8h1V7h1V5H3V4H2V3H1V1H0z"/><path fill="#222557" d="M2 1h6v2H7v1H6v1H4V4H3V3H2zM4 7h2v1h1v1h1v2H2V9h1V8h1z"/><path fill="#ffc863" d="M3 3h4v1H6v1H4V4H3zM4 9h2v1h2v1H2v-1h2z"/></svg>v0.1.0</span>
+    <button id="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg><span data-i="syntax">Syntax</span></button>
+    <button id="lang">RU</button>
+  </nav>
+  <div class="title">
+    <h1>NextYear</h1>
+    <canvas id="logo" aria-hidden="true"></canvas>
+    <p data-i="tag">The programming language of the new year.</p>
+  </div>
+</header>
+<main class="wrap">
+  <div class="desk">
+    <section>
+      <div class="bar">
+        <svg class="code" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/></svg>
+        <div class="files"><select id="example" aria-label="Example">
+          <option value="hello">program.nextyear</option>
+          <option value="count">countdown.nextyear</option>
+          <option value="rehearsal">rehearsal.nextyear</option>
+          <option value="year">family.nextyear</option>
+        </select></div>
+        <button id="save" aria-label="Download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg></button>
+      </div>
+      <div class="editor">
+        <pre id="nums" aria-hidden="true"></pre>
+        <pre id="paint" aria-hidden="true"></pre>
+        <textarea id="src" aria-label="Code" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" maxlength="65536"></textarea>
+      </div>
+    </section>
+    <section>
+      <div class="bar">
+        <svg class="term" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+        <span data-i="terminal">Terminal</span><span id="clock">0.0 s</span>
+      </div>
+      <div class="output" tabindex="0">
+        <div id="prompt"></div>
+        <pre id="result" aria-live="polite"></pre>
+        <span id="status" role="status"></span><i></i>
+      </div>
+    </section>
+    <div class="actions">
+      <button id="go" aria-keyshortcuts="Control+Enter Meta+Enter"><span id="label">Run</span></button>
+      <label><input id="fast" type="checkbox" role="switch"> --fast</label>
+      <span id="hint"></span>
+      <kbd>Ctrl + Enter</kbd>
+    </div>
+  </div>
+  <footer>
+    <span data-i="tip">Every extra letter in a command or trailing ! adds one second.</span>
+    <a href="https://github.com/verikirill/nextyear" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+  </footer>
+</main>
+<dialog id="manual">
+  <form method="dialog"><button aria-label="Close">×</button></form>
+  <h2 data-i="syntax">Syntax</h2>
+  <div id="doc"></div>
+</dialog>
+<script src="engine.js"></script>
+<script src="sky.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+i = 1
+again 15
+  if i % 15 == 0
+    say "FizzBuzz"
+  ...
+  if (i % 3 == 0) * (i % 5 != 0)
+    say "Fizz"
+  ...
+  if (i % 5 == 0) * (i % 3 != 0)
+    say "Buzz"
+  ...
+  if (i % 3 != 0) * (i % 5 != 0)
+    say i
+  ...
+  i = i + 1
+...

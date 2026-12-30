@@ -1,0 +1,28 @@
+{
+  "name": "@verikirill/nextyear",
+  "version": "0.1.0",
+  "description": "The language that lets you leave work before your code does.",
+  "license": "0BSD",
+  "type": "commonjs",
+  "bin": {
+    "nextyear": "cli.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "engine.js",
+    "cli.js",
+    "examples",
+    "program.nextyear",
+    "index.html",
+    "ui.js",
+    "sky.js",
+    "style.css",
+    "README.ru.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "bundle": "node bundle.js"
+  }
+}
